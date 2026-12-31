@@ -8,9 +8,14 @@
 :root{
   --cream:#fff8e7;--ink:#17121f;
   --body:Figtree,system-ui,sans-serif;--big:"Jersey 10",Figtree,system-ui,sans-serif;--title:"Press Start 2P","Jersey 10",monospace;
-  --left:max(20px,env(safe-area-inset-left));--right:max(20px,env(safe-area-inset-right));--bottom:max(16px,env(safe-area-inset-bottom));
+  /* Flächen reichen immer bis zum Rand, der Inhalt wird höchstens 560px breit und bleibt mittig. */
+  --side:calc(50vw - 280px);
+  --left:max(20px,env(safe-area-inset-left),var(--side));--right:max(20px,env(safe-area-inset-right),var(--side));--bottom:max(16px,env(safe-area-inset-bottom));
   --kb:0px; /* Höhe der Tastatur, setzt app.js auf iOS */
+  --px:3px; /* Größe eines Bildpixels, 160 davon ergeben die Breite einer Szene */
 }
+@media (min-width:481px){:root{--px:4px}}
+@media (min-width:641px) and (min-height:801px){:root{--px:5px}}
 /* Themen: Himmel, heller Streifen, Schrift darauf, kräftige Farbe, Kästen, Untergrund, leere Blöcke,
    Akzent mit Schatten, Schmuckfarbe, Ziegel, Fugen, Boden oben */
 [data-theme=party]{--sky:#3b1e6d;--band:#57319c;--fg:#fff8e7;--base:#5a2ca0;--deep:#24133f;--coal:#140b24;--iron:#402a63;--accent:#ffc83d;--shade:#c77a0a;--pop:#ff5a36;--brick:#c8481c;--mortar:#7a2a10;--top:#e87a2e;--topdark:#a83a14}
@@ -30,12 +35,14 @@ body{
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding:24px 0 150px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0}
-body{min-height:100vh;min-height:100dvh;color-scheme:dark;background:var(--coal);color:var(--cream);font:16px/1.5 var(--body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* Die Farbe der Seite selbst: Browser färben damit den Bereich hinter der Statusleiste. */
+html{background:var(--sky)}
+body{isolation:isolate;min-height:100vh;min-height:100dvh;color-scheme:dark;background:var(--coal);color:var(--cream);font:16px/1.5 var(--body);overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:var(--big);font-weight:400;line-height:1;margin:0;overflow-wrap:anywhere;hyphens:auto}
 p{margin:0;overflow-wrap:break-word}
 [hidden]{display:none!important}
 .defs{position:absolute;width:0;height:0}
-.col{max-width:480px;margin:auto;overflow-x:clip}
+.col{overflow-x:clip}
 
 /* Bedienelemente */
 button,.go{font:700 17px/1.2 var(--body);color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
@@ -47,7 +54,9 @@ a.alt{display:grid;place-items:center;font:700 17px/1.2 var(--body);color:inheri
 .alt{min-height:48px;padding:10px 12px;box-shadow:var(--frame);overflow-wrap:anywhere}
 .alt:active{transform:translateY(3px)}
 .alt:disabled{box-shadow:none;background:var(--deep);cursor:default;transform:none}
-.field{display:block;width:100%;min-height:56px;padding:10px 14px;border:0;border-radius:0;box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);background:var(--cream);color:var(--ink);font:700 18px/1.2 var(--body);color-scheme:light;-webkit-appearance:none;appearance:none}
+.field{display:block;width:100%;min-height:56px;padding:17px 14px;border:0;border-radius:0;box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);background:var(--cream);color:var(--ink);font:700 18px/1.2 var(--body);color-scheme:light;-webkit-appearance:none;appearance:none}
+/* iOS setzt Datum und Uhrzeit sonst mittig und zu hoch */
+.field::-webkit-date-and-time-value{margin:0;text-align:left}
 .field:focus{outline:4px solid var(--accent);outline-offset:4px}
 .label,legend{display:block;padding:0;font:700 16px/1.3 var(--body);margin-bottom:12px}
 .fine{font-size:14px}
@@ -61,7 +70,8 @@ a.alt{display:grid;place-items:center;font:700 17px/1.2 var(--body);color:inheri
 #print{grid-column:1/-1}
 
 /* Klebt im Daumenbereich */
-.dock{position:sticky;z-index:2;bottom:var(--kb);padding:18px calc(var(--right) + 4px) calc(var(--bottom) + 8px) calc(var(--left) + 4px);background:conic-gradient(var(--dock,var(--coal)) 25%,transparent 0 50%,var(--dock,var(--coal)) 0 75%,transparent 0) 0 0/8px 8px repeat-x,linear-gradient(transparent 8px,var(--dock,var(--coal)) 8px)}
+.dock{position:sticky;z-index:2;bottom:var(--kb);padding:34px calc(var(--right) + 4px) calc(var(--bottom) + 8px) calc(var(--left) + 4px);background:linear-gradient(transparent,var(--dock,var(--coal)) 26px);pointer-events:none}
+.dock>*{pointer-events:auto}
 .dock>div{display:grid;gap:18px}
 .dock .fine{text-align:center}
 
@@ -75,7 +85,7 @@ body:not([data-me=""]) .if-out{display:none!important}
 /* Startansicht */
 main{padding-top:max(22px,env(safe-area-inset-top))}
 header{padding:6px var(--right) 0 var(--left);text-align:center;color:var(--fg)}
-h1{font:400 clamp(32px,11vw,48px)/1.12 var(--title);text-transform:uppercase;hyphens:none;color:var(--cream);text-shadow:var(--outline),0 7px 0 var(--pop),3px 7px 0 var(--pop),-3px 7px 0 var(--pop)}
+h1{font:400 clamp(32px,11vw,60px)/1.12 var(--title);text-transform:uppercase;hyphens:none;color:var(--cream);text-shadow:var(--outline),0 7px 0 var(--pop),3px 7px 0 var(--pop),-3px 7px 0 var(--pop)}
 .lead{font-weight:600}
 .lead{margin-top:20px;text-wrap:balance}
 #lead{min-height:3em}
@@ -86,11 +96,12 @@ h1{font:400 clamp(32px,11vw,48px)/1.12 var(--title);text-transform:uppercase;hyp
 body[data-me=""]:not([data-fresh]) #invite{order:1;margin-top:22px;margin-bottom:26px}
 .stage{margin-top:8px}
 #home>.sky{margin-top:18px}
-/* Himmel: reicht hinter Titel und Einladung bis nach oben, unten ein gerasterter Streifen */
-.sky{position:relative;background:conic-gradient(var(--band) 25%,transparent 0 50%,var(--band) 0 75%,transparent 0) 0 72px/12px 12px repeat-x,linear-gradient(transparent 84px,var(--band) 84px)}
+/* Himmel: reicht hinter Titel und Einladung bis nach oben, unten ein gerasterter Streifen.
+   Der Boden läuft neben der Szene weiter, falls der Bildschirm breiter ist. */
+.sky{position:relative;background:linear-gradient(var(--top) calc(2*var(--px)),var(--topdark) 0 calc(3*var(--px)),var(--brick) 0 calc(5*var(--px)),var(--mortar) 0 calc(6*var(--px)),var(--brick) 0) 0 100%/100% calc(8*var(--px)) no-repeat,conic-gradient(var(--band) 25%,transparent 0 50%,var(--band) 0 75%,transparent 0) 0 72px/12px 12px repeat-x,linear-gradient(transparent 84px,var(--band) 84px)}
 .sky::before{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:1200px;background:var(--sky)}
-/* 160 Pixel zu je 3 px, auf schmalen Handys fällt der Rand weg */
-.scene{display:block;width:480px;margin-left:50%;transform:translateX(-50%)}
+/* Auf schmalen Handys fällt der Rand weg */
+.scene{display:block;width:calc(160*var(--px));margin-left:50%;transform:translateX(-50%)}
 .held{animation:step 1s step-end infinite}
 .hoch{animation:step 1.4s step-end -.5s infinite}
 .blitz,.blitz2{animation:blink 1.6s step-end infinite}
@@ -125,6 +136,17 @@ body[data-me=""]:not([data-fresh]) #invite{order:1;margin-top:22px;margin-bottom
 .join-row .go{width:auto;min-width:88px;min-height:56px;padding:14px 20px}
 #join .err{margin-top:10px}
 
+/* Offene Spiele */
+#games{display:grid;gap:18px;padding:28px calc(var(--right) + 4px) 0 calc(var(--left) + 4px)}
+#games h2{font-size:42px}
+#games h2:last-child{margin-top:14px}
+#games ul{display:grid;gap:22px;margin:0;padding:0;list-style:none}
+.game{display:grid;gap:2px;padding:12px 40px 12px 14px;position:relative;background:var(--sky);color:var(--fg);box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);text-decoration:none}
+.game b{font:400 28px/1 var(--big)}
+.game .who{font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.game::after{content:"";position:absolute;right:18px;top:50%;width:11px;height:11px;margin-top:-7px;border:solid;border-width:3px 3px 0 0;transform:rotate(45deg)}
+.game:active{transform:translateY(3px)}
+
 /* Spiel erstellen */
 #new{display:grid;gap:28px;padding:28px calc(var(--right) + 4px) 0 calc(var(--left) + 4px)}
 #new .dock{margin:0 calc(var(--right) * -1 - 4px) 0 calc(var(--left) * -1 - 4px)}
@@ -149,13 +171,14 @@ fieldset{border:0;margin:0;padding:0}
 [data-page=new][data-theme=fruehling] [data-scene=fruehling],
 [data-page=new][data-theme=sommer] [data-scene=sommer],
 [data-page=new][data-theme=festival] [data-scene=festival]{display:block}
-.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:18px}
-.theme{position:relative;display:flex;align-items:center;min-height:52px;padding:8px 8px 8px 42px;background:var(--sky);color:var(--fg);box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);font:700 16px/1.2 var(--body);cursor:pointer}
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:18px 16px}
+.theme{position:relative;display:flex;align-items:center;min-height:52px;padding:8px 4px 8px 39px;background:var(--sky);color:var(--fg);box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);font:700 clamp(14px,4.4vw,16px)/1.2 var(--body);cursor:pointer}
 .theme:last-child:nth-child(odd){grid-column:1/-1}
 .theme input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
-.theme::before{content:"";position:absolute;left:11px;width:18px;height:18px;background:var(--accent);box-shadow:0 0 0 3px var(--ink)}
+.theme::before{content:"";position:absolute;left:10px;width:20px;height:20px;background:var(--accent);box-shadow:0 0 0 3px var(--ink)}
 .theme:has(:checked){box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream),0 0 0 8px var(--ink),0 0 0 12px var(--accent)}
-.theme:has(:checked)::after{content:"";position:absolute;right:10px;width:18px;height:14px;background:currentColor;clip-path:polygon(0 50%,17% 50%,17% 67%,33% 67%,33% 50%,50% 50%,50% 33%,67% 33%,67% 17%,83% 17%,83% 0,100% 0,100% 33%,83% 33%,83% 50%,67% 50%,67% 67%,50% 67%,50% 100%,33% 100%,17% 100%,17% 83%,0 83%)}
+/* Der Haken sitzt im Farbfeld, damit er lange Namen nicht verdeckt */
+.theme:has(:checked)::after{content:"";position:absolute;left:12px;width:16px;height:13px;background:var(--ink);clip-path:polygon(0 50%,17% 50%,17% 67%,33% 67%,33% 50%,50% 50%,50% 33%,67% 33%,67% 17%,83% 17%,83% 0,100% 0,100% 33%,83% 33%,83% 50%,67% 50%,67% 67%,50% 67%,50% 100%,33% 100%,17% 100%,17% 83%,0 83%)}
 .theme:has(:focus-visible){outline:3px solid var(--cream);outline-offset:3px}
 summary{min-height:48px;display:flex;align-items:center;font:700 16px/1.3 var(--body);cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
@@ -178,7 +201,7 @@ summary::after{content:"";flex:none;width:11px;height:11px;margin:0 12px 6px aut
 .sheet{--dock:var(--coal);position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;background:var(--coal);color:var(--cream);outline:0;scroll-padding-bottom:24px}
 .sheet.bright{background:var(--accent);color:var(--ink)}
 .sheet.bright :focus-visible{outline-color:var(--ink)}
-.sheet>*{max-width:480px;min-height:100%;margin:auto;padding:max(28px,env(safe-area-inset-top)) var(--right) calc(var(--bottom) + 16px + var(--kb)) var(--left);display:flex;flex-direction:column;gap:22px}
+.sheet>*{min-height:100%;padding:max(28px,env(safe-area-inset-top)) var(--right) calc(var(--bottom) + 16px + var(--kb)) var(--left);display:flex;flex-direction:column;gap:22px}
 .sheet.mid>*{text-align:center}
 .sheet.mid>*>:first-child{margin-top:auto}
 .sheet h2{font-size:clamp(38px,11vw,54px);text-wrap:balance}

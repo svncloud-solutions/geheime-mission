@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -159,6 +161,19 @@ func (f *File) View(id string, fn func(*game.Game)) error {
 	return nil
 }
 
+// Each ruft fn nacheinander mit jedem Spiel auf.
+func (f *File) Each(fn func(*game.Game)) {
+	for _, id := range f.ids() {
+		_ = f.View(id, fn) // inzwischen abgelaufene Spiele entfallen
+	}
+}
+
+func (f *File) ids() []string {
+	f.mu.RLock()
+	defer f.mu.RUnlock()
+	return slices.Collect(maps.Keys(f.games))
+}
+
 // Update verändert ein Spiel atomar und sichert es.
 func (f *File) Update(id string, fn func(*game.Game) error) error {
 	e, err := f.find(id)
@@ -184,16 +199,9 @@ func (f *File) Update(id string, fn func(*game.Game) error) error {
 
 // Sweep entfernt abgelaufene Spiele aus Speicher und Dateisystem.
 func (f *File) Sweep() (int, error) {
-	f.mu.RLock()
-	ids := make([]string, 0, len(f.games))
-	for id := range f.games {
-		ids = append(ids, id)
-	}
-	f.mu.RUnlock()
-
 	n := 0
 	var errs []error
-	for _, id := range ids {
+	for _, id := range f.ids() {
 		removed, err := f.remove(id)
 		if err != nil {
 			errs = append(errs, err)

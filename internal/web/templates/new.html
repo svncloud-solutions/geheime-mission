@@ -2,7 +2,7 @@
   <input class="field" type="text" name="name" value="{{.}}" maxlength="24" aria-label="Name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
   <button type="button" class="remove" aria-label="Zeile entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
 </div>{{end}}<!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="{{.Theme}}">
 <head>
 <title>Geheime Mission</title>
 <meta name="description" content="Partyspiel für einen ganzen Abend: Jede Person bekommt zwei geheime Missionen.">
@@ -23,7 +23,17 @@
     <p class="lead">Zwei geheime Missionen pro Person, ein ganzer Abend. Bereite dein Spiel vor.</p>
   </header>
   <div class="sky">{{range .Themes}}{{scene .Key}}{{end}}</div>
-  <form id="new" method="post" action="/games" autocomplete="off">
+  {{if .Games}}<section id="games" aria-labelledby="games-title">
+    <a class="alt" href="#new-title">Neues Spiel erstellen</a>
+    <h2 id="games-title">Offene Spiele</h2>
+    <ul>
+      {{range .Games}}<li><a class="game" data-theme="{{.Theme}}" href="/g/{{.ID}}"><b>{{.Label}}</b><span class="who">{{or .Names "Noch niemand dabei"}}</span><span class="fine">{{.Status}}</span></a></li>
+      {{end}}
+    </ul>
+    {{if .MoreGames}}<p class="fine">Das sind die {{.MaxListed}} neuesten.</p>{{end}}
+    <h2 id="new-title">Neues Spiel</h2>
+  </section>
+  {{end}}<form id="new" method="post" action="/games" autocomplete="off">
     {{with .Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
     <fieldset>
       <legend>Thema</legend>

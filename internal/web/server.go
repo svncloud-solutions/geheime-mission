@@ -24,6 +24,7 @@ const (
 type Config struct {
 	PublicURL  *url.URL // ohne Schrägstrich am Ende
 	TrustProxy bool
+	ListGames  bool // offene Spiele auf der Startseite zeigen
 	Missions   *missions.List
 	Store      store.Store
 	Location   *time.Location

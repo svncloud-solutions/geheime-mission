@@ -64,7 +64,7 @@ function newPage() {
 
   for (const t of $$('[name=thema]')) {
     t.onchange = () => {
-      document.body.dataset.theme = t.value;
+      document.body.dataset.theme = document.documentElement.dataset.theme = t.value;
       $('meta[name=theme-color]').content = t.dataset.color;
     };
     if (t.checked) t.onchange(); // Browser stellen beim Neuladen eine frühere Wahl wieder her
@@ -73,6 +73,34 @@ function newPage() {
 
 function cardPage() {
   $('#do-print').onclick = () => window.print();
+
+  // Groß anzeigen: füllt den Bildschirm und hält ihn wach. Der Zustand steht in der Adresse,
+  // damit „Zurück“ die Anzeige schließt und sich die Ansicht direkt öffnen lässt.
+  const on = () => location.hash === '#anzeigen';
+  const awake = async () => {
+    try {
+      if (on() && !document.hidden) await navigator.wakeLock.request('screen');
+    } catch { /* älteres Gerät oder Stromsparmodus: dann gilt die Bildschirmsperre des Geräts */ }
+  };
+  const update = () => {
+    document.body.toggleAttribute('data-show', on());
+    if (on()) return awake();
+    if (document.fullscreenElement) document.exitFullscreen();
+  };
+  const end = () => {
+    if (!on()) return;
+    history.replaceState(null, '', location.pathname);
+    update();
+  };
+  $('#show').onclick = () => {
+    document.documentElement.requestFullscreen?.().catch(() => {}); // iPhones kennen das nicht
+    location.hash = 'anzeigen';
+  };
+  $('#show-end').onclick = end;
+  addEventListener('hashchange', update);
+  addEventListener('keydown', e => { if (e.key === 'Escape') end(); });
+  document.addEventListener('visibilitychange', awake);
+  update();
 }
 
 function gamePage() {
@@ -204,7 +232,7 @@ function gamePage() {
 
   function lead() {
     if (state.me === null) {
-      if (state.phase === 'lobby') return dataset.fresh === undefined ? 'Du bist eingeladen. Wer bist du?' : 'Teile den Link oder druck die Spielkarte. Dann trag dich selbst ein.';
+      if (state.phase === 'lobby') return dataset.fresh === undefined ? 'Du bist eingeladen. Wer bist du?' : 'Teile den Link oder zeig die Spielkarte. Dann trag dich selbst ein.';
       return 'Das Spiel läuft schon. Tipp auf deinen Namen.';
     }
     const me = byId(state.me).name;

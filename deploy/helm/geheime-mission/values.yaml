@@ -18,6 +18,10 @@ missions:
 # Sonst teilen sich alle Gäste ein gemeinsames Ratenlimit für neue Spiele.
 trustProxy: false
 
+# Zeigt auf der Startseite alle offenen Spiele mit Namen und Link. Nur für geschlossene Netze:
+# Wer die Seite öffnen kann, kann dann auch jedem Spiel beitreten.
+listGames: false
+
 # debug, info, warn oder error
 logLevel: info
 

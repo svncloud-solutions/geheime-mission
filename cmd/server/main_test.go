@@ -21,12 +21,12 @@ func TestReadConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.publicURL.String() != "https://mission.example.org" || c.listenAddr != ":8080" || c.dataDir != "/data" || c.trustProxy || c.logLevel != slog.LevelInfo {
+	if c.publicURL.String() != "https://mission.example.org" || c.listenAddr != ":8080" || c.dataDir != "/data" || c.trustProxy || c.listGames || c.logLevel != slog.LevelInfo {
 		t.Errorf("%+v", c)
 	}
 	for _, bad := range [][]string{
 		{}, {"PUBLIC_URL", "mission.example.org"}, {"PUBLIC_URL", "ftp://x"}, {"PUBLIC_URL", "https://x/pfad"}, {"PUBLIC_URL", "https://u:p@x"},
-		{"PUBLIC_URL", "https://x", "TRUST_PROXY", "vielleicht"}, {"PUBLIC_URL", "https://x", "LOG_LEVEL", "laut"},
+		{"PUBLIC_URL", "https://x", "TRUST_PROXY", "vielleicht"}, {"PUBLIC_URL", "https://x", "LIST_GAMES", "vielleicht"}, {"PUBLIC_URL", "https://x", "LOG_LEVEL", "laut"},
 	} {
 		if _, err := readConfig(env(bad...)); err == nil {
 			t.Errorf("%v angenommen", bad)

@@ -20,14 +20,17 @@ var themes = []theme{
 	{"festival", "Festival", "#5b2464"},
 }
 
-func themeColor(key string) string {
+func findTheme(key string) theme {
 	for _, t := range themes {
 		if t.Key == key {
-			return t.Color
+			return t
 		}
 	}
-	return themes[0].Color
+	return themes[0]
 }
+
+func themeColor(key string) string { return findTheme(key).Color }
+func themeLabel(key string) string { return findTheme(key).Label }
 
 // themeFor schlägt ein Thema passend zum Datum vor.
 func themeFor(now time.Time) string {

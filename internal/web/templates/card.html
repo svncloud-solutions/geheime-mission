@@ -1,17 +1,20 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="{{.Theme}}">
 <head>
 <title>Spielkarte Geheime Mission</title>
 {{template "head" .Theme}}
 <link rel="stylesheet" href="{{asset "card.css"}}">
 </head>
 <body data-page="card" data-theme="{{.Theme}}">
-<nav class="tools" aria-label="Drucken">
-  <button class="go" id="do-print">Drucken oder als PDF sichern</button>
+<nav class="tools" aria-label="Spielkarte">
+  <button class="go" id="show">Groß anzeigen</button>
+  <p class="fine">Für Tablet oder Handy auf dem Tisch: Der Bildschirm bleibt an, und alle scannen den Code.</p>
+  <button class="alt" id="do-print">Drucken oder als PDF sichern</button>
   <a class="alt" href="/g/{{.ID}}">Zurück zum Spiel</a>
   <p class="fine" id="print-hint">Zum Weitergeben per AirDrop oder Messenger: Im Druckfenster statt des Druckers „Teilen“ oder „Als PDF sichern“ wählen. Passiert nichts, öffne diese Seite in Safari oder Chrome.</p>
 </nav>
 <article class="paper">
+  <button class="close" id="show-end" aria-label="Anzeige schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3"/></svg></button>
   <header class="card-head">
     <div><h1>Geheime Mission</h1><p>Das Spiel für den ganzen Abend</p></div>
     <div class="sky">{{scene .Theme}}</div>
@@ -21,7 +24,7 @@
     <div>
       <h2>Spiel mit!</h2>
       <p><b>Halte die Kamera von deinem Handy auf den Code.</b> Tipp dann auf den Link.</p>
-      <p>Du brauchst keine App und kein Konto.</p>
+      <p class="extra">Du brauchst keine App und kein Konto.</p>
       <p class="end">Auflösung: {{.Day}}, {{.When}}</p>
     </div>
   </section>

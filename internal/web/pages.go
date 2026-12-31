@@ -1,10 +1,12 @@
 package web
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,7 +17,10 @@ import (
 	"github.com/svncloud-solutions/geheime-mission/internal/store"
 )
 
-const inputTime = "2006-01-02T15:04"
+const (
+	inputTime = "2006-01-02T15:04"
+	maxListed = 20 // so viele offene Spiele zeigt die Startseite
+)
 
 type newView struct {
 	Names              []string
@@ -26,11 +31,57 @@ type newView struct {
 	Themes             []theme
 	Essen              bool
 	Error              string
+	Games              []listedGame
+	MoreGames          bool
+	MaxListed          int
+}
+
+type listedGame struct {
+	ID, Theme, Label, Names, Status string
+	created                         time.Time
+}
+
+// openGames liefert die neuesten Spiele für die Startseite. Aufgelöste Runden fallen nach einem Tag heraus.
+func (s *Server) openGames() (list []listedGame, more bool) {
+	if !s.ListGames {
+		return nil, false
+	}
+	now := s.Now()
+	s.Store.Each(func(g *game.Game) {
+		at := g.RevealAt.In(s.Location)
+		l := listedGame{ID: g.ID, Theme: g.Options.Theme, Label: themeLabel(g.Options.Theme), created: g.CreatedAt}
+		switch g.Phase(now) {
+		case game.Lobby:
+			l.Status = "Noch nicht gestartet"
+		case game.Running:
+			l.Status = "Läuft. Auflösung: " + dayLabel(at) + ", " + clockLabel(at)
+		default:
+			if now.After(g.RevealAt.Add(game.Retention)) {
+				return
+			}
+			l.Status = "Zeit für die Auflösung"
+		}
+		names := make([]string, len(g.Players))
+		for i := range g.Players {
+			names[i] = g.Players[i].Name
+		}
+		l.Names = strings.Join(names, ", ")
+		list = append(list, l)
+	})
+	slices.SortFunc(list, func(a, b listedGame) int {
+		return cmp.Or(b.created.Compare(a.created), strings.Compare(a.ID, b.ID))
+	})
+	if len(list) > maxListed {
+		return list[:maxListed], true
+	}
+	return list, false
 }
 
 func (s *Server) newView() newView {
 	now := s.Now().In(s.Location)
+	games, more := s.openGames()
 	return newView{
+		Games: games, MoreGames: more, MaxListed: maxListed,
 		MaxPlayers: game.MaxPlayers,
 		MaxNameLen: game.MaxNameLen,
 		RevealAt:   nextMidnight(now).Format(inputTime),

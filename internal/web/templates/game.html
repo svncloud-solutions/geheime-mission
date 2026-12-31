@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="{{.Theme}}">
 <head>
 <title>Geheime Mission</title>
 <meta name="description" content="Öffne den Link und such dir deinen Namen aus.">
@@ -26,7 +26,7 @@
       <button class="alt" id="share" hidden>Teilen</button>
       <button class="alt" id="copy">Kopieren</button>
       {{if .QRPath}}<button class="alt" id="qr">QR-Code</button>{{end}}
-      <a class="alt" id="print" href="/g/{{.ID}}/karte">Spielkarte drucken</a>
+      <a class="alt" id="print" href="/g/{{.ID}}/karte">Spielkarte zeigen oder drucken</a>
     </div>
     <input class="field" id="link" type="text" readonly value="{{.Invite}}" aria-label="Einladungslink" hidden>
   </section>
@@ -60,7 +60,7 @@
       <button class="go" id="start">Spiel starten</button>
     </div>
     <div class="if-running">
-      <button class="go" data-open="card">Nochmal nachschauen</button>
+      <button class="go" data-open="card">Deine Missionen anschauen</button>
       <button class="alt" disabled>Auflösung ab <span data-when></span></button>
     </div>
     <div class="if-reveal">

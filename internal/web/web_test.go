@@ -40,6 +40,7 @@ type env struct {
 	t     *testing.T
 	dir   string
 	proxy bool
+	list  bool
 	ns    atomic.Int64
 	log   bytes.Buffer
 	logMu sync.Mutex
@@ -75,7 +76,7 @@ func (e *env) start() {
 		e.t.Fatal(err)
 	}
 	u, _ := url.Parse("https://mission.example.org")
-	if e.srv, err = New(Config{PublicURL: u, TrustProxy: e.proxy, Missions: l, Store: st, Location: berlin, Now: e.now, Log: log}); err != nil {
+	if e.srv, err = New(Config{PublicURL: u, TrustProxy: e.proxy, ListGames: e.list, Missions: l, Store: st, Location: berlin, Now: e.now, Log: log}); err != nil {
 		e.t.Fatal(err)
 	}
 	h := e.srv.Handler()
@@ -537,6 +538,70 @@ func TestJoin(t *testing.T) {
 	e.device(id).want(409, "full", "/join", m{"name": "Zuviel"})
 	ben.must("/start", m{})
 	e.device(id).want(409, "started", "/join", m{"name": "Zuspät"})
+}
+
+func TestOpenGames(t *testing.T) {
+	e := newEnv(t)
+	first := e.create("Anna", "<b>Ben")
+	home := func() string {
+		_, page, _ := e.device("").do("GET", "/", nil)
+		return page
+	}
+	if p := home(); strings.Contains(p, first) || strings.Contains(p, "Anna") || strings.Contains(p, "Offene Spiele") {
+		t.Error("ohne Schalter steht das Spiel auf der Startseite")
+	}
+	e.list = true
+	e.start()
+	e.advance(time.Minute)
+	second, ds := e.started()
+	p := home()
+	for _, want := range []string{`href="/g/` + first + `"`, `href="/g/` + second + `"`, "Anna, &lt;b&gt;Ben", "Noch nicht gestartet", "Läuft. Auflösung: Freitag, 1. Januar, 0 Uhr"} {
+		if !strings.Contains(p, want) {
+			t.Errorf("%q fehlt auf der Startseite", want)
+		}
+	}
+	if strings.Index(p, second) > strings.Index(p, first) {
+		t.Error("das neueste Spiel steht nicht oben")
+	}
+	for _, x := range ds[0].must("/me", nil)["missions"].([]any) {
+		if title := x.(m)["title"].(string); strings.Contains(p, title) {
+			t.Errorf("Mission %q steht auf der Startseite", title)
+		}
+	}
+	e.advance(5 * time.Hour)
+	if !strings.Contains(home(), "Zeit für die Auflösung") {
+		t.Error("Runde in der Auflösung fehlt")
+	}
+	e.advance(24 * time.Hour)
+	if p := home(); strings.Contains(p, second) || !strings.Contains(p, first) {
+		t.Error("nach einem Tag bleibt nur die nicht gestartete Runde stehen")
+	}
+	e.advance(7 * 24 * time.Hour)
+	if strings.Contains(home(), "Offene Spiele") {
+		t.Error("abgelaufene Runde steht noch da")
+	}
+}
+
+func TestOpenGamesLimit(t *testing.T) {
+	e := newEnv(t)
+	e.list = true
+	e.start()
+	var ids []string
+	for range maxListed + 1 {
+		e.advance(time.Hour / 8)
+		if len(ids)%10 == 9 {
+			e.advance(time.Hour)
+		}
+		res := e.post(url.Values{"reveal": {e.now().In(berlin).Add(48 * time.Hour).Format(inputTime)}, "thema": {"party"}}, nil)
+		if res.StatusCode != http.StatusSeeOther {
+			t.Fatalf("Erstellen: %d", res.StatusCode)
+		}
+		ids = append(ids, strings.TrimSuffix(strings.TrimPrefix(res.Header.Get("Location"), "/g/"), "#neu"))
+	}
+	_, p, _ := e.device("").do("GET", "/", nil)
+	if n := strings.Count(p, `class="game"`); n != maxListed || strings.Contains(p, ids[0]) || !strings.Contains(p, "Das sind die 20 neuesten.") || !strings.Contains(p, "Noch niemand dabei") {
+		t.Errorf("%d Spiele auf der Startseite", n)
+	}
 }
 
 func TestCard(t *testing.T) {
