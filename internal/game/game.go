@@ -9,6 +9,7 @@ import (
 	"encoding/base32"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"math/big"
 	"slices"
@@ -188,6 +189,27 @@ func (g *Game) ExpiresAt() time.Time {
 
 // Expired meldet, ob die Runde gelöscht werden darf.
 func (g *Game) Expired(now time.Time) bool { return !now.Before(g.ExpiresAt()) }
+
+// Check prüft einen geladenen Stand auf innere Widersprüche.
+func (g *Game) Check() error {
+	switch {
+	case len(g.Players) < MinPlayers || len(g.Players) > MaxPlayers:
+		return errors.New("game: ungültige Personenzahl")
+	case g.CreatedAt.IsZero() || g.RevealAt.IsZero() || g.RevealAt.Sub(g.CreatedAt) > MaxRevealIn:
+		return errors.New("game: ungültige Zeiten")
+	}
+	for _, w := range g.Winners {
+		if w < -1 || w >= len(g.Players) {
+			return errors.New("game: ungültiger Preis")
+		}
+	}
+	for i := range g.Players {
+		if n := len(g.Players[i].Missions); !g.StartedAt.IsZero() && n != 2 || g.StartedAt.IsZero() && n != 0 {
+			return errors.New("game: Missionen passen nicht zum Zustand")
+		}
+	}
+	return nil
+}
 
 // Clone kopiert die Runde vollständig.
 func (g *Game) Clone() *Game {
