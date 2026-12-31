@@ -61,7 +61,7 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 | Gateway API | 1.7.1 |
 | Schriften | Press Start 2P, Jersey 10 und Figtree aus Fontsource 6.0.x, SIL OFL 1.1 |
 | Trivy, cosign | 0.77.0, 3.1.7 |
-| Playwright | 1.63.0 |
+| Playwright | 1.66.1 |
 
 ## Abnahme
 
