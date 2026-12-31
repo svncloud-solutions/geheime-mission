@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/svncloud-solutions/geheime-mission/internal/game"
+	"github.com/svncloud-solutions/geheime-mission/internal/missions"
 	"github.com/svncloud-solutions/geheime-mission/internal/store"
 )
 
@@ -35,15 +36,16 @@ type stateFor struct {
 }
 
 type missionView struct {
-	Title  string `json:"title"`
-	Hint   string `json:"hint"`
-	Busted bool   `json:"busted"`
+	Kind   missions.Kind `json:"kind"`
+	Title  string        `json:"title"`
+	Hint   string        `json:"hint"`
+	Busted bool          `json:"busted"`
 }
 
 func missionViews(p *game.Player) []missionView {
 	var out []missionView
 	for i, m := range p.Missions {
-		out = append(out, missionView{m.Title, m.Hint, p.Busted[i]})
+		out = append(out, missionView{m.Kind, m.Text, m.Hint, p.Busted[i]})
 	}
 	return out
 }

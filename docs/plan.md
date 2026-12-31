@@ -15,7 +15,11 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 
 | Lücke | Entscheidung |
 |---|---|
-| Ablage von `missions.json` | Nur unter `internal/missions/`. `go:embed` erreicht `docs/` nicht, eine zweite Kopie würde auseinanderlaufen. |
+| Missionsliste | Änderung des Auftrags vom 31.12.2026: Im Repository liegt nur eine kurze Beispielliste, die echte Liste kommt per ConfigMap. Format mit `saetze`, `reaktionen` und `aufgaben`, je Eintrag `text`, `hinweis` und optional `nur` (statt `tags`). IDs entfallen, stattdessen darf kein Text doppelt sein. |
+| Format der ConfigMap | Gepflegt wird YAML in den Helm-Values, das Chart schreibt daraus JSON. So prüft `values.schema.json` die Liste vor der Installation, und die Anwendung braucht keine YAML-Bibliothek. |
+| Rundengröße | Änderung des Auftrags vom 31.12.2026: 2 bis 12 Personen statt 3 bis 12. Die Obergrenze bleibt, weil jede Person zwei eigene Missionen braucht und das Raster auf dem Handy sonst zu lang wird. |
+| Verteilung der Kategorien | Ein Satz, dazu eine Reaktion oder eine Aufgabe. Es bleiben zwei Missionen je Person. |
+| Mindestzahl an Missionen | Statt 12 je Typ genügen beim Start 2, sonst wäre eine kurze eigene Liste nicht möglich. Reicht sie für eine Runde nicht, sagt das schon das Formular. |
 | Zeitzone der Eingabe | `datetime-local`, immer als `Europe/Berlin` gelesen und angezeigt. |
 | Start nach der Auflösungszeit | Wird abgelehnt, sonst wäre die Runde sofort zu Ende. Die Lobby sagt, dass ein neues Spiel nötig ist. |
 | Sperre läuft noch, richtige Zahl | Wird abgelehnt, ohne die Zahl zu prüfen. Versuche während der Sperre zählen nicht mit. |
@@ -28,7 +32,7 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 | `X-Forwarded-For` | Der letzte Eintrag zählt, ihn hat der eigene Proxy angehängt. Alles davor kann der Client fälschen. |
 | Ratenlimit bei IPv6 | Je `/64`, weil ein Anschluss meist das ganze Netz besitzt. |
 | Spiel-ID | 120 Bit als Base32 in Kleinbuchstaben. Base64 kann auf `-` oder `_` enden, das schneiden manche Messenger vom Link ab. |
-| Unbekannter Tag in einer eigenen Liste | Warnung im Log, die Mission wird nie gezogen. |
+| Unbekannte Felder oder Bedingungen in der Liste | Abbruch beim Start mit Fundstelle, damit Tippfehler auffallen. |
 | Unicode in Namen | Leerraum wird zusammengefasst, Steuer- und Richtungszeichen werden abgelehnt. Keine NFC-Normalisierung, sie steckt nicht in der Standardbibliothek. |
 | Lizenz des Projekts | MIT, weil nichts vorgegeben war. |
 | Browsertests | Playwright unter `e2e/`, nur Entwicklungsabhängigkeit. Der Ordner ergänzt die vorgegebene Struktur. |

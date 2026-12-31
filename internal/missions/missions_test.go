@@ -2,73 +2,79 @@ package missions
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 )
 
-func valid() []Mission {
-	var all []Mission
-	for i := range minUntagged {
-		all = append(all,
-			Mission{ID: fmt.Sprintf("s%d", i), Type: TypeSentence, Title: "t", Hint: "h"},
-			Mission{ID: fmt.Sprintf("e%d", i), Type: TypeQuirk, Title: "t", Hint: "h"})
-	}
-	return all
+type file map[string][]map[string]any
+
+func entry(text string, only ...string) map[string]any {
+	return map[string]any{"text": text, "hinweis": "{naechstes_jahr}", "nur": only}
 }
 
-func parse(t *testing.T, all []Mission) (*List, error) {
+// valid reicht ohne Schalter für 12 Personen, dazu je ein Eintrag mit Bedingung.
+func valid() file {
+	f := file{}
+	for i := range 12 {
+		f["saetze"] = append(f["saetze"], entry(fmt.Sprintf("s%d {jahr}", i)))
+	}
+	for i := range 6 {
+		f["reaktionen"] = append(f["reaktionen"], entry(fmt.Sprintf("r%d", i)))
+		f["aufgaben"] = append(f["aufgaben"], entry(fmt.Sprintf("a%d", i)))
+	}
+	f["saetze"] = append(f["saetze"], entry("s silvester", OnlySilvester), entry("s beides", OnlySilvester, OnlyEssen))
+	f["aufgaben"] = append(f["aufgaben"], entry("a essen", OnlyEssen))
+	return f
+}
+
+func parse(t *testing.T, f file) (*List, error) {
 	t.Helper()
-	b, err := json.Marshal(all)
+	b, err := json.Marshal(f)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return Parse(b)
 }
 
-func TestEmbeddedList(t *testing.T) {
+func TestExampleList(t *testing.T) {
 	l, err := Load("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(l.Warnings()) != 0 {
-		t.Errorf("Warnungen: %v", l.Warnings())
+	if !l.IsExample() || l.Capacity(Options{}) < 4 {
+		t.Errorf("Beispielliste reicht nur für %d Personen", l.Capacity(Options{}))
 	}
 }
 
 func TestParseRejects(t *testing.T) {
 	cases := map[string]struct {
-		change func([]Mission) []Mission
+		change func(file)
 		want   string
 	}{
-		"doppelte id":     {func(m []Mission) []Mission { m[1].ID = m[0].ID; return m }, "doppelt"},
-		"leere id":        {func(m []Mission) []Mission { m[0].ID = ""; return m }, "id fehlt"},
-		"falscher typ":    {func(m []Mission) []Mission { return append(m, Mission{ID: "x", Type: "lied", Title: "t", Hint: "h"}) }, "weder"},
-		"leerer titel":    {func(m []Mission) []Mission { m[0].Title = " "; return m }, "titel ist leer"},
-		"leerer hinweis":  {func(m []Mission) []Mission { m[0].Hint = ""; return m }, "hinweis ist leer"},
-		"zu wenige frei":  {func(m []Mission) []Mission { m[0].Tags = []string{TagEssen}; return m }, "nur 11 Einträge"},
-		"gar keine liste": {func([]Mission) []Mission { return nil }, "nur 0 Einträge"},
+		"doppelter text":       {func(f file) { f["aufgaben"][0]["text"] = "r0" }, "aufgaben, Eintrag 1: text \"r0\" kommt doppelt vor"},
+		"leerer text":          {func(f file) { f["saetze"][1]["text"] = " " }, "saetze, Eintrag 2: text ist leer"},
+		"leerer hinweis":       {func(f file) { f["reaktionen"][0]["hinweis"] = "" }, "hinweis ist leer"},
+		"unbekannte bedingung": {func(f file) { f["saetze"][0]["nur"] = []string{"garten"} }, "nur kennt \"garten\" nicht"},
+		"tippfehler im feld":   {func(f file) { f["saetze"][0]["hinwies"] = "x" }, "hinwies"},
+		"unbekannte kategorie": {func(f file) { f["lieder"] = nil }, "lieder"},
+		"zu wenige sätze":      {func(f file) { f["saetze"] = f["saetze"][:1] }, "saetze: nur 1 Einträge"},
+		"zu wenige übrige":     {func(f file) { delete(f, "aufgaben"); f["reaktionen"] = f["reaktionen"][:1] }, "zusammen nur 1 Einträge"},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := parse(t, c.change(valid()))
-			if err == nil || !strings.Contains(err.Error(), c.want) {
+			f := valid()
+			c.change(f)
+			if _, err := parse(t, f); err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("Fehler %v, erwartet %q", err, c.want)
 			}
 		})
 	}
-	if _, err := Parse([]byte("{")); err == nil {
-		t.Error("kaputtes JSON angenommen")
-	}
-}
-
-func TestUnknownTagWarns(t *testing.T) {
-	l, err := parse(t, append(valid(), Mission{ID: "x", Type: TypeQuirk, Title: "t", Hint: "h", Tags: []string{"garten"}}))
-	if err != nil || len(l.Warnings()) != 1 {
-		t.Fatalf("err %v, Warnungen %v", err, l.Warnings())
+	if _, err := Parse([]byte("saetze: []")); err == nil {
+		t.Error("YAML statt JSON angenommen")
 	}
 }
 
@@ -78,7 +84,7 @@ func TestLoadFile(t *testing.T) {
 	if err := os.WriteFile(p, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if l, err := Load(p); err != nil || l.Len() != 24 {
+	if l, err := Load(p); err != nil || l.Len() != 27 || l.IsExample() {
 		t.Fatalf("%v %v", l, err)
 	}
 	if _, err := Load(p + "x"); err == nil {
@@ -86,72 +92,53 @@ func TestLoadFile(t *testing.T) {
 	}
 }
 
-func TestDrawTagsAndPlaceholders(t *testing.T) {
-	l, err := Load("")
+func TestDraw(t *testing.T) {
+	l, err := parse(t, valid())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, o := range []Options{{Year: 2026}, {Year: 2026, Silvester: true}, {Year: 2026, Essen: true}, {Year: 2026, Silvester: true, Essen: true}} {
-		usedTags := map[string]bool{}
-		for range 200 {
+		used := map[string]bool{}
+		kinds := map[Kind]bool{}
+		for range 300 {
 			got, err := l.Draw(12, o)
 			if err != nil {
 				t.Fatal(err)
 			}
 			seen := map[string]bool{}
 			for _, pair := range got {
-				if pair[0].Type != TypeSentence || pair[1].Type != TypeQuirk {
-					t.Fatalf("falsche Typen: %v", pair)
+				if pair[0].Kind != Sentence || pair[1].Kind == Sentence {
+					t.Fatalf("falsche Kategorien: %v", pair)
 				}
 				for _, m := range pair {
-					if seen[m.ID] {
-						t.Fatalf("%s doppelt", m.ID)
+					if seen[m.Text] {
+						t.Fatalf("%s doppelt", m.Text)
 					}
-					seen[m.ID] = true
-					if strings.ContainsAny(m.Title+m.Hint, "{}") {
-						t.Fatalf("Platzhalter übrig: %v", m)
-					}
-					for _, tag := range m.Tags {
-						usedTags[tag] = true
+					seen[m.Text], used[m.Text], kinds[m.Kind] = true, true, true
+					if strings.Contains(m.Text, "{") || m.Hint != "2027" {
+						t.Fatalf("Platzhalter übrig: %+v", m)
 					}
 				}
 			}
 		}
-		if usedTags[TagSilvester] != o.Silvester || usedTags[TagEssen] != o.Essen {
-			t.Errorf("Schalter %+v, gezogene Tags %v", o, usedTags)
+		if !used["s0 2026"] || len(kinds) != 3 {
+			t.Errorf("Texte oder Kategorien fehlen: %v", kinds)
+		}
+		if used["s silvester"] != o.Silvester || used["a essen"] != o.Essen || used["s beides"] != (o.Silvester && o.Essen) {
+			t.Errorf("Schalter %+v passen nicht zu den gezogenen Missionen", o)
 		}
 	}
 }
 
-func TestAllTagsMustMatch(t *testing.T) {
-	both := []string{TagSilvester, TagEssen}
-	if (Options{Silvester: true}).allows(both) || (Options{Essen: true}).allows(both) || !(Options{Silvester: true, Essen: true}).allows(both) {
-		t.Error("bei mehreren Tags müssen alle zutreffen")
-	}
-}
-
-func TestDrawFillsYears(t *testing.T) {
-	all := valid()
-	for i := range all {
-		all[i].Title = "{jahr}"
-		all[i].Hint = "{naechstes_jahr}"
-	}
-	l, err := parse(t, all)
+func TestCapacity(t *testing.T) {
+	l, err := parse(t, valid())
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := l.Draw(12, Options{Year: 2026})
-	if err != nil {
-		t.Fatal(err)
+	if a, b := l.Capacity(Options{}), l.Capacity(Options{Silvester: true, Essen: true}); a != 12 || b != 13 {
+		t.Errorf("Kapazität %d und %d", a, b)
 	}
-	if got[0][0].Title != "2026" || got[0][1].Hint != "2027" {
-		t.Errorf("%+v", got[0])
-	}
-	// Die Vorlage selbst darf nicht verändert werden.
-	if slices.ContainsFunc(l.sentences, func(m Mission) bool { return m.Title != "{jahr}" }) {
-		t.Error("Liste wurde beim Ziehen verändert")
-	}
-	if _, err := l.Draw(13, Options{}); err == nil {
-		t.Error("13 Personen aus 12 Missionen")
+	if _, err := l.Draw(13, Options{}); !errors.Is(err, ErrTooFew) {
+		t.Errorf("13 Personen: %v", err)
 	}
 }

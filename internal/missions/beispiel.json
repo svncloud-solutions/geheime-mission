@@ -1,0 +1,20 @@
+{
+  "saetze": [
+    {"text": "„Das hätte ich jetzt anders gemacht.“", "hinweis": "Über etwas völlig Belangloses, zum Beispiel wie jemand ein Glas hinstellt."},
+    {"text": "„Dafür bin ich eigentlich ausgebildet.“", "hinweis": "Bei einer ganz alltäglichen Tätigkeit. Auf Nachfrage das Thema wechseln."},
+    {"text": "„Früher war hier mehr Licht.“", "hinweis": "In einem beliebigen Raum. Kurz zur Decke schauen."},
+    {"text": "„Das erinnert mich an Kassel.“", "hinweis": "Bei jeder Gelegenheit. Nie erklären, warum."},
+    {"text": "„Das sollte mal jemand aufschreiben.“", "hinweis": "Nach einem völlig normalen Satz von jemand anderem."},
+    {"text": "„Das schmeckt nach Dienstag.“", "hinweis": "Nach dem ersten Bissen, sehr überzeugt.", "nur": ["essen"]},
+    {"text": "„{naechstes_jahr} mache ich das nur noch mit Handschuhen.“", "hinweis": "Bei irgendeiner harmlosen Handbewegung.", "nur": ["silvester"]}
+  ],
+  "reaktionen": [
+    {"text": "Anerkennend pfeifen", "hinweis": "Wenn jemand aufsteht. Leise, und nur einmal."},
+    {"text": "„Das merke ich mir.“", "hinweis": "Wenn dir jemand widerspricht. Freundlich lächeln."},
+    {"text": "Kurz die Augen schließen", "hinweis": "Wenn jemand das Wort „morgen“ sagt."}
+  ],
+  "aufgaben": [
+    {"text": "Etwas gerade rücken", "hinweis": "Einen Gegenstand ausrichten, der schon gerade steht, und zufrieden nicken."},
+    {"text": "Einen Stuhl loben", "hinweis": "Im Vorbeigehen: „Guter Stuhl.“ Mehr nicht."}
+  ]
+}

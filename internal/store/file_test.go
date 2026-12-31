@@ -121,10 +121,10 @@ func TestConcurrentStartDrawsOnce(t *testing.T) {
 	seen := map[string]bool{}
 	for _, p := range g.Players {
 		for _, m := range p.Missions {
-			if seen[m.ID] {
-				t.Errorf("%s doppelt", m.ID)
+			if seen[m.Text] {
+				t.Errorf("%s doppelt", m.Text)
 			}
-			seen[m.ID] = true
+			seen[m.Text] = true
 		}
 	}
 }

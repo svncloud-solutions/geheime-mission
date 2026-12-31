@@ -2,6 +2,7 @@
 // gelangen nur über textContent in die Seite.
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const KINDS = { satz: 'Dein Satz', reaktion: 'Deine Reaktion', aufgabe: 'Deine Aufgabe' };
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // iOS verkleinert bei offener Tastatur nur den sichtbaren Ausschnitt. Feste und
@@ -24,7 +25,7 @@ function newPage() {
   const rows = () => $$('.name-row', names);
   const sync = () => {
     $('#add').hidden = rows().length >= max;
-    for (const r of rows()) $('.remove', r).hidden = rows().length <= 3;
+    for (const r of rows()) $('.remove', r).hidden = rows().length <= 2;
   };
   const add = () => {
     if (rows().length >= max) return;
@@ -299,6 +300,7 @@ function gamePage() {
     $('#card-name').textContent = c.name;
     $('#card-number').textContent = c.number;
     $$('#s-card .mission').forEach((el, m) => {
+      $('i', el).textContent = KINDS[c.missions[m].kind];
       $('h3', el).textContent = c.missions[m].title;
       $('p', el).textContent = c.missions[m].hint;
     });

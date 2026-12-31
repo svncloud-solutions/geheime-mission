@@ -104,6 +104,8 @@ fieldset{border:0;margin:0;padding:0}
 .switch input:checked{background:var(--cheese);border-color:var(--cheese)}
 .switch input:checked::before{background:var(--ink);transform:translateX(26px)}
 
+[data-page=new]:not(:has([name=silvester]:checked)) .fireworks{display:none}
+
 /* Regeln */
 #rules{background:var(--cheese);color:var(--ink);padding:34px var(--right) calc(28px + var(--bottom)) var(--left)}
 #rules h2{font-size:32px}
