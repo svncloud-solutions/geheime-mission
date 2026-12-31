@@ -103,14 +103,14 @@ jobs:
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      - name: signieren
+      - name: signieren und prüfen
         env:
           IMAGE_REF: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
           CHART_REF: ${{ env.CHARTS }}/geheime-mission@${{ steps.chart.outputs.digest }}
-        run: |
-          cosign sign --yes --recursive "$IMAGE_REF"
-          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE_REF"
-          cosign sign --yes "$CHART_REF"
+          VERIFY_ARGS: >-
+            --certificate-identity=${{ github.server_url }}/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}
+            --certificate-oidc-issuer=https://token.actions.githubusercontent.com
+        run: deploy/sign.sh "$IMAGE_REF" "$CHART_REF" sbom.spdx.json
 
       - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
