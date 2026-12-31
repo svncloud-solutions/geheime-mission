@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<title>Geheime Mission</title>
+<meta name="description" content="Partyspiel für einen ganzen Abend: Jede Person bekommt zwei geheime Missionen.">
+<meta property="og:title" content="Geheime Mission">
+<meta property="og:description" content="Partyspiel für einen ganzen Abend: zwei geheime Missionen pro Person.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{public "/"}}">
+<meta property="og:image" content="{{public (asset "og.png")}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+{{template "head"}}
+</head>
+<body data-page="new">
+<div class="col">
+<main id="home">
+  <header>
+    <h1>Geheime Mission</h1>
+    <p class="lead">Zwei geheime Missionen pro Person, ein ganzer Abend. Wer spielt mit?</p>
+  </header>
+  <div class="grill plain">{{template "grill" .Silvester}}</div>
+  <form id="new" method="post" action="/games" autocomplete="off">
+    {{with .Error}}<p class="err" role="alert">{{.}}</p>{{end}}
+    <fieldset>
+      <legend>Namen</legend>
+      <div id="names" data-max="{{.MaxPlayers}}">
+        {{range .Names}}<div class="name-row">
+          <input class="field" type="text" name="name" value="{{.}}" maxlength="{{$.MaxNameLen}}" aria-label="Name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
+          <button type="button" class="remove" aria-label="Zeile entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+        </div>{{end}}
+      </div>
+      <button type="button" class="alt" id="add">Weitere Person</button>
+    </fieldset>
+    <div>
+      <label class="label" for="reveal">Auflösung</label>
+      <input class="field" id="reveal" type="datetime-local" name="reveal" value="{{.RevealAt}}" min="{{.Min}}" max="{{.Max}}" required enterkeyhint="done">
+      <p class="fine">Höchstens 48 Stunden im Voraus, deutsche Zeit.</p>
+    </div>
+    <div class="switches">
+      <label class="switch"><span>Es ist Silvester</span><input type="checkbox" role="switch" name="silvester" value="1"{{if .Silvester}} checked{{end}}></label>
+      <label class="switch"><span>Wir essen zusammen</span><input type="checkbox" role="switch" name="essen" value="1"{{if .Essen}} checked{{end}}></label>
+    </div>
+    <div class="dock"><button class="go" id="create">Spiel erstellen</button></div>
+  </form>
+</main>
+{{template "rules" .When}}
+</div>
+</body>
+</html>
