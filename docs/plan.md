@@ -6,10 +6,10 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 
 ## Aufteilung
 
-- `internal/game`: ein `Game` mit reinen Methoden (`Claim`, `Login`, `Release`, `Start`, `Reveal`, `SetBusted`, `SetAward`). Die Uhrzeit ist immer ein Parameter. Jede Änderung erhöht `Rev`.
+- `internal/game`: ein `Game` mit reinen Methoden (`Claim`, `Join`, `Login`, `Release`, `Start`, `Reveal`, `SetBusted`, `SetAward`). Die Uhrzeit ist immer ein Parameter. Jede Änderung erhöht `Rev`.
 - `internal/store`: Interface `Store` mit `Create`, `View`, `Update`, `Sweep`. `Update` sperrt genau ein Spiel, arbeitet auf einer Kopie, schreibt die Datei und übernimmt erst danach die Kopie. Damit sind Namenswahl und Start atomar, und ein Schreibfehler hinterlässt keinen halben Zustand.
 - `internal/missions`: laden, prüfen, ziehen.
-- `internal/web`: Handler, Middleware, Templates, statische Dateien.
+- `internal/web`: Handler, Middleware, Templates, statische Dateien. `art/` enthält die Pixelfiguren als Text, `art.go` zeichnet daraus beim Start die Szenen als SVG.
 
 ## Entscheidungen zu kleinen Lücken
 
@@ -20,8 +20,14 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 | Rundengröße | Änderung des Auftrags vom 31.12.2026: 2 bis 12 Personen statt 3 bis 12. Die Obergrenze bleibt, weil jede Person zwei eigene Missionen braucht und das Raster auf dem Handy sonst zu lang wird. |
 | Verteilung der Kategorien | Ein Satz, dazu eine Reaktion oder eine Aufgabe. Es bleiben zwei Missionen je Person. |
 | Mindestzahl an Missionen | Statt 12 je Typ genügen beim Start 2, sonst wäre eine kurze eigene Liste nicht möglich. Reicht sie für eine Runde nicht, sagt das schon das Formular. |
+| Themen | Ergänzung vom 31.12.2026: sieben Themen, wählbar beim Erstellen, für alle in der Runde sichtbar. Das Thema ersetzt den Schalter für Silvester. `nur` nimmt jedes Thema und `essen`. Mehrere Themen gelten als „eins davon“, `essen` kommt als Bedingung hinzu. |
+| Gestaltung | Änderung vom 31.12.2026: Pixel-Look statt der Raclette-Vorlage in `design-referenz.html`. Pixelschrift nur für Titel, Überschriften und die Namen auf den Blöcken, alles andere in Figtree. Alle Figuren sind eigene Zeichnungen. |
+| Namen beim Erstellen | Ergänzung vom 31.12.2026: freiwillig. In der Lobby können sich Personen selbst eintragen, bis 12 oder bis die Missionsliste ausgeschöpft ist. Wer sich selbst eingetragen hat und „Das bin ich nicht“ wählt, verschwindet wieder von der Liste. |
+| Spielkarte | Ergänzung vom 31.12.2026: eigene Seite mit Druckansicht statt PDF-Erzeugung auf dem Server. Das Betriebssystem bringt AirPrint, PDF und Teilen mit. Keine Namen auf der Karte. |
+| Gültigkeit | Ergänzung vom 31.12.2026: 7 Tage ab dem Erstellen, mindestens 24 Stunden nach der Auflösung. Die Auflösung darf bis zu 7 Tage voraus liegen. |
+| Ratenlimit | Zusätzlich zu 10 pro Stunde höchstens 30 neue Spiele am Tag je Adresse, weil Spiele jetzt eine Woche liegen bleiben. |
 | Zeitzone der Eingabe | `datetime-local`, immer als `Europe/Berlin` gelesen und angezeigt. |
-| Start nach der Auflösungszeit | Wird abgelehnt, sonst wäre die Runde sofort zu Ende. Die Lobby sagt, dass ein neues Spiel nötig ist. |
+| Start nach der Auflösungszeit | Beim Start lässt sich die Uhrzeit neu wählen. So bleiben gedruckte Karten brauchbar. Eine Uhrzeit in der Vergangenheit wird abgelehnt. |
 | Sperre läuft noch, richtige Zahl | Wird abgelehnt, ohne die Zahl zu prüfen. Versuche während der Sperre zählen nicht mit. |
 | Hinweis auf Fehlversuche | Eigener Zähler, der eine erfolgreiche Anmeldung übersteht. Sonst könnte jemand seine Spuren durch richtiges Raten löschen. |
 | Antwort auf „Namen wählen“ geht im Funkloch verloren | Der Client schickt einen zufälligen Schlüssel mit und darf die Anfrage damit wiederholen. Ohne das wäre der Name belegt, ohne dass jemand die Zahl kennt. |
@@ -48,4 +54,29 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 | kind | 0.33.0, neuestes Knoten-Image 1.37.0 |
 | kubeconform | 0.8.0 |
 | Gateway API | 1.7.1 |
-| Schriften | Lilita One und Figtree aus Fontsource 6.0.x, SIL OFL 1.1 |
+| Schriften | Press Start 2P, Jersey 10 und Figtree aus Fontsource 6.0.x, SIL OFL 1.1 |
+| Trivy, cosign | 0.77.0, 3.1.7 |
+| Playwright | 1.63.0 |
+
+## Abnahme
+
+| Nr. | Nachweis |
+|---|---|
+| 1 | `e2e/round.spec.js` „vier Handys“, zusätzlich `web.TestFullRound` |
+| 2 | `store.TestConcurrentClaimHasOneWinner`, `web.TestParallelClaim`, beide mit `-race` |
+| 3 | `store.TestConcurrentStartDrawsOnce`, `web.TestParallelStart`, beide mit `-race` |
+| 4, 5 | `web.TestFullRound` mit gestellter Uhr |
+| 6 | `game.TestLoginLock`, `web.TestLoginLock`, `e2e` „zweites Handy“ |
+| 7 | `web.TestGetChangesNothing` |
+| 8 | `store.TestReloadKeepsEverything`, `web.TestRestart`, Prozessneustart in `e2e`, neuer Pod in `deploy/kind-test.sh` |
+| 9 | `store.TestExpiredGamesDisappear`, `web.TestExpiredLooksUnknown` |
+| 10 | `web.TestNamesAreEscaped`, `e2e` „vier Handys“ mit HTML und Emoji im Namen |
+| 11 | `e2e/layout.spec.js`: 320, 390 und 430 px mit 2, 4, 6, 8, 10 und 12 Personen und langen Namen |
+| 12 | `deploy/kind-test.sh`: `restricted` erzwungen, Probes grün, Runde über port-forward |
+
+## Nicht geprüft
+
+- Safari auf iOS und In-App-Browser: keine Geräte und kein WebKit verfügbar.
+- AirPrint und AirDrop: Geprüft ist nur, dass die Karte in jedem Thema genau eine A4-Seite ergibt.
+- Kubernetes 1.38 im Betrieb: Dafür gibt es noch kein kind-Image. Manifeste sind gegen die Schemas von 1.36, 1.37 und 1.38 geprüft, installiert wurde auf 1.37.
+- HTTPRoute und Ingress mit einem echten Controller: geprüft sind Schema und Rendering.
