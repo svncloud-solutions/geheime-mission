@@ -99,6 +99,8 @@ for (const width of [320, 390, 430]) {
     await p.locator('#names input').first().fill('Anna');
     await p.keyboard.press('Enter');
     await expect(p.locator('#names input').nth(1)).toBeFocused();
+    await p.locator('#title').press('Enter');
+    await expect(p).toHaveURL(`${server.url}/`);
     while (await p.locator('#add').isVisible()) await p.locator('#add').tap();
     await expect(p.locator('#names input')).toHaveCount(12);
     await check(p, 'Formular mit 12 Zeilen');
@@ -156,8 +158,9 @@ test('offene Spiele auf der Startseite', async ({ server, listing, phone }) => {
   await a.goto(server.url);
   await expect(a.locator('#games')).toHaveCount(0);
 
-  const url = await createGame(listing, a, { names: ['Anna', 'Ben'], theme: 'silvester' });
-  for (const theme of ['party', 'weihnachten', 'ostern', 'fruehling', 'sommer', 'festival']) await createGame(listing, a, { names: theme === 'party' ? [] : all, theme });
+  const url = await createGame(listing, a, { names: ['Anna', 'Ben'], theme: 'silvester', title: 'Silvester 2027' });
+  await expect(a.locator('#game-title')).toHaveText('Silvester 2027');
+  for (const theme of ['party', 'weihnachten', 'ostern', 'fruehling', 'sommer', 'festival']) await createGame(listing, a, { names: theme === 'party' ? [] : all, theme, title: theme === 'ostern' ? 'W'.repeat(40) : '' });
   for (const [width, height] of [[320, 568], [402, 874], [744, 1133]]) {
     const p = await phone({ viewport: { width, height }, reducedMotion: 'reduce' });
     await p.goto(listing.url);
@@ -166,7 +169,7 @@ test('offene Spiele auf der Startseite', async ({ server, listing, phone }) => {
     await p.locator('#games .alt').tap();
     await expect(p.locator('#new-title')).toBeInViewport();
     await inThumbZone(p, '#create');
-    await p.locator('.game', { hasText: 'Anna, Ben' }).last().tap();
+    await p.locator('.game', { hasText: 'Silvester 2027' }).tap();
     await expect(p).toHaveURL(url);
     await expect(p.locator('.player')).toHaveCount(2);
   }
@@ -233,7 +236,7 @@ test('Kontrast und Spielkarte in jedem Thema', async ({ server, phone }) => {
         .map(([a, b]) => [a, b, ratio(a, b)]).filter(x => x[2] < 4.5);
     });
     expect(weak, theme).toEqual([]);
-    const url = await createGame(server, p, { theme });
+    const url = await createGame(server, p, { theme, title: theme === 'party' ? '' : 'Silvesterfeier bei Bartholomäus & Dana 27'.slice(0, 40) });
     await p.goto(`${url}/karte`);
     await p.emulateMedia({ media: 'print' });
     const cut = await p.evaluate(() => {

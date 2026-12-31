@@ -27,7 +27,7 @@
     <a class="alt" href="#new-title">Neues Spiel erstellen</a>
     <h2 id="games-title">Offene Spiele</h2>
     <ul>
-      {{range .Games}}<li><a class="game" data-theme="{{.Theme}}" href="/g/{{.ID}}"><b>{{.Label}}</b><span class="who">{{or .Names "Noch niemand dabei"}}</span><span class="fine">{{.Status}}</span></a></li>
+      {{range .Games}}<li><a class="game" href="/g/{{.ID}}"><b>{{.Title}}</b><span class="who">{{or .Names "Noch niemand dabei"}}</span><span class="fine">{{.Status}}</span></a></li>
       {{end}}
     </ul>
     {{if .MoreGames}}<p class="fine">Das sind die {{.MaxListed}} neuesten.</p>{{end}}
@@ -35,6 +35,11 @@
   </section>
   {{end}}<form id="new" method="post" action="/games" autocomplete="off">
     {{with .Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
+    <div>
+      <label class="label" for="title">Titel</label>
+      <input class="field" id="title" type="text" name="titel" value="{{.Title}}" maxlength="{{.MaxTitleLen}}" placeholder="Zum Beispiel Silvester 2027" autocomplete="off" enterkeyhint="done">
+      <p class="fine">Muss nicht sein.</p>
+    </div>
     <fieldset>
       <legend>Thema</legend>
       <div class="themes">

@@ -200,7 +200,7 @@ Nach dem Erstellen auf **Spielkarte zeigen oder drucken** tippen. Auf der Karte 
 
 - **Die Sicherheitszahl ist nur ein Schummelschutz.** Zwei Ziffern halten neugierige Gäste auf, keine Angreifer. Nach 3 Fehlversuchen ist der Name auf neuen Geräten 5 Minuten gesperrt, danach jeweils doppelt so lang, höchstens 60 Minuten. Angemeldete Handys funktionieren weiter und zeigen die Fehlversuche an.
 - Wer den Link kennt, kann beitreten. Er enthält 120 Bit Zufall und steht in keiner Liste, solange `listGames` aus ist.
-- Mit `listGames` sieht jeder Besucher der Startseite die 20 neuesten Spiele samt Namen und kann sie öffnen. Vor dem Schritt ins offene Internet wieder ausschalten.
+- Mit `listGames` sieht jeder Besucher der Startseite die 20 neuesten Spiele samt Titel und Namen und kann sie öffnen. Vor dem Schritt ins offene Internet wieder ausschalten.
 - Ein Spiel verschwindet 7 Tage nach dem Erstellen, frühestens 24 Stunden nach der Auflösung.
 - Höchstens 1000 Spiele gleichzeitig, je Adresse 10 neue Spiele pro Stunde und 30 pro Tag.
 - Genau eine Instanz, keine Hochverfügbarkeit.

@@ -16,7 +16,7 @@
 <article class="paper">
   <button class="close" id="show-end" aria-label="Anzeige schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3"/></svg></button>
   <header class="card-head">
-    <div><h1>Geheime Mission</h1><p>Das Spiel für den ganzen Abend</p></div>
+    <div><h1>Geheime Mission</h1><p>{{or .Title "Das Spiel für den ganzen Abend"}}</p></div>
     <div class="sky">{{scene .Theme}}</div>
   </header>
   <section class="scan">

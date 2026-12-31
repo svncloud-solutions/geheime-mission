@@ -420,3 +420,20 @@ func TestCloneIsDeep(t *testing.T) {
 		t.Error("Kopie teilt Speicher mit dem Original")
 	}
 }
+
+func TestTitle(t *testing.T) {
+	g, err := New(nil, t0.Add(time.Hour), t0, missions.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for in, want := range map[string]string{"": "", "  ": "", " Silvester \n 2027 ": "Silvester 2027", strings.Repeat("ö", MaxTitleLen): strings.Repeat("ö", MaxTitleLen), "🎉 Party": "🎉 Party"} {
+		if err := g.SetTitle(in); err != nil || g.Title != want {
+			t.Errorf("%q: %q %v", in, g.Title, err)
+		}
+	}
+	for _, in := range []string{strings.Repeat("x", MaxTitleLen+1), "a\u202eb", "\u200d", "a\x00b"} {
+		if err := g.SetTitle(in); !errors.Is(err, ErrTitle) {
+			t.Errorf("%q angenommen: %v", in, err)
+		}
+	}
+}

@@ -26,6 +26,8 @@ type newView struct {
 	Names              []string
 	MaxPlayers         int
 	MaxNameLen         int
+	MaxTitleLen        int
+	Title              string
 	RevealAt, Min, Max string
 	Theme              string
 	Themes             []theme
@@ -37,8 +39,8 @@ type newView struct {
 }
 
 type listedGame struct {
-	ID, Theme, Label, Names, Status string
-	created                         time.Time
+	ID, Title, Names, Status string
+	created                  time.Time
 }
 
 // openGames liefert die neuesten Spiele für die Startseite. Aufgelöste Runden fallen nach einem Tag heraus.
@@ -49,7 +51,11 @@ func (s *Server) openGames() (list []listedGame, more bool) {
 	now := s.Now()
 	s.Store.Each(func(g *game.Game) {
 		at := g.RevealAt.In(s.Location)
-		l := listedGame{ID: g.ID, Theme: g.Options.Theme, Label: themeLabel(g.Options.Theme), created: g.CreatedAt}
+		l := listedGame{ID: g.ID, Title: g.Title, created: g.CreatedAt}
+		if l.Title == "" {
+			c := g.CreatedAt.In(s.Location)
+			l.Title = fmt.Sprintf("Spiel vom %d. %s", c.Day(), months[c.Month()-1])
+		}
 		switch g.Phase(now) {
 		case game.Lobby:
 			l.Status = "Noch nicht gestartet"
@@ -83,12 +89,12 @@ func (s *Server) newView() newView {
 	return newView{
 		Games: games, MoreGames: more, MaxListed: maxListed,
 		MaxPlayers: game.MaxPlayers,
-		MaxNameLen: game.MaxNameLen,
-		RevealAt:   nextMidnight(now).Format(inputTime),
-		Min:        now.Format(inputTime),
-		Max:        now.Add(game.MaxRevealIn).Format(inputTime),
-		Theme:      themeFor(now),
-		Themes:     themes,
+		MaxNameLen: game.MaxNameLen, MaxTitleLen: game.MaxTitleLen,
+		RevealAt: nextMidnight(now).Format(inputTime),
+		Min:      now.Format(inputTime),
+		Max:      now.Add(game.MaxRevealIn).Format(inputTime),
+		Theme:    themeFor(now),
+		Themes:   themes,
 	}
 }
 
@@ -117,6 +123,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	}
 	names := v.Names
 	v.Names = names[:min(len(names), game.MaxPlayers)]
+	v.Title = r.PostForm.Get("titel")
 	v.RevealAt, v.Essen = r.PostForm.Get("reveal"), r.PostForm.Get("essen") != ""
 	if t := r.PostForm.Get("thema"); validTheme(t) {
 		v.Theme = t
@@ -130,6 +137,9 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	}
 	opts := missions.Options{Theme: v.Theme, Essen: v.Essen, Year: now.In(s.Location).Year()}
 	g, err := game.New(names, revealAt, now, opts)
+	if err == nil {
+		err = g.SetTitle(v.Title)
+	}
 	if err != nil {
 		var re *game.RuleError
 		if !errors.As(err, &re) {
@@ -161,6 +171,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 
 type gameView struct {
 	ID, Invite string
+	Title      string // leer, wenn keiner vergeben ist
 	State      string // JSON für das Script
 	ETag       string
 	Phase      game.Phase
@@ -188,7 +199,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, page string) {
 		body := s.stateJSON(g, me, now)
 		at := g.RevealAt.In(s.Location)
 		v = gameView{
-			ID: id, Invite: s.PublicURL.String() + "/g/" + id,
+			ID: id, Title: g.Title, Invite: s.PublicURL.String() + "/g/" + id,
 			State: string(body), ETag: etag(body), Phase: g.Phase(now), Theme: g.Options.Theme,
 			When: clockLabel(at), Day: dayLabel(at), Until: dayLabel(g.ExpiresAt().In(s.Location)),
 			MaxNameLen: game.MaxNameLen, Awards: game.Awards[:],

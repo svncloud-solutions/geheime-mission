@@ -36,6 +36,11 @@ function newPage() {
     $('input', row).focus();
   };
   $('#add').onclick = add;
+  $('#title').onkeydown = e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault(); // Enter soll das Spiel nicht gleich erstellen
+    e.target.blur();
+  };
   names.onclick = e => {
     const b = e.target.closest('.remove');
     if (!b) return;

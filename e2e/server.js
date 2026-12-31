@@ -100,8 +100,9 @@ exports.test = base.test.extend({
   },
 });
 
-exports.createGame = async (server, page, { names = [], theme = 'party' } = {}) => {
+exports.createGame = async (server, page, { names = [], theme = 'party', title = '' } = {}) => {
   await page.goto(server.url);
+  if (title) await page.locator('#title').fill(title);
   await page.locator(`.theme[data-theme=${theme}]`).tap();
   if (names.length) {
     await page.locator('#names-box summary').tap();

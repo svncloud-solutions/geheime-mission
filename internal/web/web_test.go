@@ -555,7 +555,7 @@ func TestOpenGames(t *testing.T) {
 	e.advance(time.Minute)
 	second, ds := e.started()
 	p := home()
-	for _, want := range []string{`href="/g/` + first + `"`, `href="/g/` + second + `"`, "Anna, &lt;b&gt;Ben", "Noch nicht gestartet", "Läuft. Auflösung: Freitag, 1. Januar, 0 Uhr"} {
+	for _, want := range []string{`href="/g/` + first + `"`, `href="/g/` + second + `"`, "Spiel vom 31. Dezember", "Anna, &lt;b&gt;Ben", "Noch nicht gestartet", "Läuft. Auflösung: Freitag, 1. Januar, 0 Uhr"} {
 		if !strings.Contains(p, want) {
 			t.Errorf("%q fehlt auf der Startseite", want)
 		}
@@ -579,6 +579,35 @@ func TestOpenGames(t *testing.T) {
 	e.advance(7 * 24 * time.Hour)
 	if strings.Contains(home(), "Offene Spiele") {
 		t.Error("abgelaufene Runde steht noch da")
+	}
+}
+
+func TestTitle(t *testing.T) {
+	e := newEnv(t)
+	e.list = true
+	e.start()
+	form := url.Values{"reveal": {"2027-01-01T00:00"}, "thema": {"ostern"}, "titel": {" Silvester <2027> "}}
+	res := e.post(form, nil)
+	if res.StatusCode != http.StatusSeeOther {
+		t.Fatalf("Erstellen: %d", res.StatusCode)
+	}
+	path := strings.TrimSuffix(res.Header.Get("Location"), "#neu")
+	e.start() // der Titel übersteht einen Neustart
+	for _, p := range []string{"/", path, path + "/karte"} {
+		if _, page, _ := e.device("").do("GET", p, nil); !strings.Contains(page, "Silvester &lt;2027&gt;") || strings.Contains(page, "<2027>") {
+			t.Errorf("Titel fehlt oder ist nicht maskiert: %s", p)
+		}
+	}
+	form.Set("titel", strings.Repeat("x", 41))
+	res = e.post(form, nil)
+	b, _ := io.ReadAll(res.Body)
+	if res.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(string(b), "Der Titel darf höchstens 40 Zeichen") {
+		t.Errorf("zu langer Titel: %d", res.StatusCode)
+	}
+	e.logMu.Lock()
+	defer e.logMu.Unlock()
+	if strings.Contains(e.log.String(), "2027>") {
+		t.Error("Titel steht im Log")
 	}
 }
 

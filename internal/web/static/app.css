@@ -87,6 +87,8 @@ main{padding-top:max(22px,env(safe-area-inset-top))}
 header{padding:6px var(--right) 0 var(--left);text-align:center;color:var(--fg)}
 h1{font:400 clamp(32px,11vw,60px)/1.12 var(--title);text-transform:uppercase;hyphens:none;color:var(--cream);text-shadow:var(--outline),0 7px 0 var(--pop),3px 7px 0 var(--pop),-3px 7px 0 var(--pop)}
 .lead{font-weight:600}
+.field::placeholder{color:#6b6070;font-weight:400;opacity:1}
+#game-title{margin-top:22px;font-size:clamp(28px,8.4vw,38px);text-wrap:balance}
 .lead{margin-top:20px;text-wrap:balance}
 #lead{min-height:3em}
 #invite{margin:14px calc(var(--right) + 4px) 14px calc(var(--left) + 4px);padding:14px 12px 18px;background:var(--deep);color:var(--cream);box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream),0 0 0 8px var(--ink);display:grid;gap:16px}
@@ -141,8 +143,8 @@ body[data-me=""]:not([data-fresh]) #invite{order:1;margin-top:22px;margin-bottom
 #games h2{font-size:42px}
 #games h2:last-child{margin-top:14px}
 #games ul{display:grid;gap:22px;margin:0;padding:0;list-style:none}
-.game{display:grid;gap:2px;padding:12px 40px 12px 14px;position:relative;background:var(--sky);color:var(--fg);box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);text-decoration:none}
-.game b{font:400 28px/1 var(--big)}
+.game{display:grid;gap:2px;padding:12px 40px 12px 14px;position:relative;background:var(--deep);color:var(--cream);box-shadow:0 -4px 0 var(--cream),0 4px 0 var(--cream),-4px 0 0 var(--cream),4px 0 0 var(--cream);text-decoration:none}
+.game b{font:400 28px/1 var(--big);overflow-wrap:anywhere}
 .game .who{font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .game::after{content:"";position:absolute;right:18px;top:50%;width:11px;height:11px;margin-top:-7px;border:solid;border-width:3px 3px 0 0;transform:rotate(45deg)}
 .game:active{transform:translateY(3px)}
