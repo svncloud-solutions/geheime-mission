@@ -1,0 +1,126 @@
+name: Release
+
+# Ein Tag wie v1.2.3 baut Image und Chart mit derselben Version und veröffentlicht beides auf ghcr.io.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  CHARTS: ghcr.io/${{ github.repository_owner }}/charts
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write # Release anlegen
+      packages: write # Image und Chart nach ghcr.io
+      id-token: write # cosign ohne Schlüssel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=${TAG#v}
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "Kein gültiges Tag: $TAG"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      # Erst prüfen, dann veröffentlichen
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: geheime-mission:scan
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: geheime-mission:scan
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          provenance: mode=max
+          sbom: true
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - id: chart
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          helm package deploy/helm/geheime-mission --version "$VERSION" --app-version "$VERSION"
+          helm registry login ghcr.io --username "$ACTOR" --password-stdin <<< "$TOKEN"
+          helm push "geheime-mission-$VERSION.tgz" "oci://$CHARTS" 2>&1 | tee push.log
+          digest=$(grep -oE 'sha256:[a-f0-9]{64}' push.log | head -1)
+          test -n "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: signieren
+        env:
+          IMAGE_REF: ${{ env.IMAGE }}@${{ steps.push.outputs.digest }}
+          CHART_REF: ${{ env.CHARTS }}/geheime-mission@${{ steps.chart.outputs.digest }}
+        run: |
+          cosign sign --yes --recursive "$IMAGE_REF"
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json "$IMAGE_REF"
+          cosign sign --yes "$CHART_REF"
+
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
+        with:
+          prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+          generate_release_notes: true
+          files: |
+            sbom.spdx.json
+            deploy/examples/missionen.yaml
+          body: |
+            ```
+            helm install party oci://${{ env.CHARTS }}/geheime-mission --version ${{ steps.version.outputs.version }} -f values.yaml -f missionen.yaml
+            ```
+            Image: `${{ env.IMAGE }}@${{ steps.push.outputs.digest }}`

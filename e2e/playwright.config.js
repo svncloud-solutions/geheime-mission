@@ -3,6 +3,7 @@ const { defineConfig } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: '.',
+  testIgnore: 'cluster/**',
   timeout: 60_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
