@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mission Silvester</title>
-<meta name="claude:search" content="Partyspiel mit geheimen Missionen für vier Leute am Silvesterabend. Jeder öffnet den Link auf dem eigenen Handy, gibt seinen Namen ein und bekommt einen Satz und eine Eigenart, die er etwa einmal pro Stunde unterbringt, ohne bis Mitternacht aufzufliegen. Danach ist das Handy auf diese Person festgelegt. Ab 0 Uhr öffnet die Auflösung mit Preisverleihung. Paprikarote Seite mit gezeichnetem Raclettegrill und Feuerwerk. Auch: Secret Missions, geheime Mission, Silvesterspiel.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
 <style>
 :root{--red:#8f1a20;--deep:#6d1016;--coal:#211a1c;--iron:#3a3033;--cheese:#ffcb3d;--crust:#e59a1c;--cream:#fff3dc;--ink:#2a1214}
@@ -235,9 +234,6 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&view)show(null)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&view?.k==='card')show(null);else clock()});
 setInterval(clock,15000);
 render();
-const hot=self.claude?.hot;
-hot?.snapshot?.(()=>({name:$('#name').value}));
-hot?.ready?.(d=>{if(d?.name&&me<0&&!$('#name').value){$('#name').value=String(d.name);render()}});
 }
 </script>
 </body>
