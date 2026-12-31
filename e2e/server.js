@@ -1,6 +1,7 @@
 const base = require('@playwright/test');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
+const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -48,12 +49,19 @@ class Server {
   }
 }
 
+const freePort = () => new Promise((resolve, reject) => {
+  const s = net.createServer().once('error', reject).listen(0, '127.0.0.1', () => {
+    const { port } = s.address();
+    s.close(() => resolve(port));
+  });
+});
+
 let address = 0;
 
 exports.expect = base.expect;
 exports.test = base.test.extend({
-  server: [async ({}, use, info) => {
-    const s = new Server(18100 + info.workerIndex);
+  server: [async ({}, use) => {
+    const s = new Server(await freePort());
     await s.start();
     await use(s);
     await s.stop();

@@ -12,6 +12,9 @@ test('vier Handys spielen eine Runde komplett durch', async ({ server, phone }) 
   await start(phones[2]);
   for (const p of phones) await expect(p.locator('body')).toHaveAttribute('data-phase', 'running');
 
+  await expect(phones[0].locator('#invite')).toBeHidden();
+  await expect(phones[0].locator('#act .fine')).toBeHidden();
+
   const missions = [];
   for (const p of phones) {
     await expect(p.locator('#s-card')).toBeHidden();
@@ -215,4 +218,48 @@ test('unbekannter Link', async ({ server, phone }) => {
   const res = await a.goto(`${server.url}/g/aaaaaaaaaaaaaaaaaaaaaaaa`);
   expect(res.status()).toBe(404);
   await expect(a.locator('h1')).toHaveText('Hier ist nichts');
+});
+
+test('gleichzeitiges Aufdecken: eine verworfene Antwort friert die Auflösung nicht ein', async ({ server, phone }) => {
+  const [a, b] = [await phone(), await phone()];
+  const url = await createGame(server, a, { names: ['Anna', 'Ben'] });
+  await claim(a, 'Anna');
+  await b.goto(url);
+  await claim(b, 'Ben');
+  await start(b);
+  const id = url.split('/').pop();
+  await server.restartAtReveal(id);
+  for (const p of [a, b]) {
+    await p.goto(url);
+    await p.locator('#end').tap();
+  }
+  const gate = () => { let open; const wait = new Promise(r => { open = r; }); return { open, wait }; };
+  // Hält genau eine Antwort zurück.
+  const hold = async glob => {
+    const [arrived, go] = [gate(), gate()];
+    let used = false;
+    await a.route(glob, async route => {
+      if (used) return route.continue();
+      used = true;
+      const response = await route.fetch();
+      arrived.open();
+      await go.wait;
+      await route.fulfill({ response });
+    });
+    return { arrived: arrived.wait, release: go.open };
+  };
+  // Annas Antwort ist unterwegs, während Ben aufdeckt. Eine Abfrage kennt schon beides,
+  // kommt aber erst nach Annas Antwort an und wird deshalb verworfen.
+  const flip = (p, i) => p.locator('#places .place').nth(i).locator('[data-flip]').tap();
+  const own = await hold(`**/api/g/${id}/*`);
+  await flip(a, 0);
+  await own.arrived;
+  await flip(b, 1);
+  await expect(b.locator('#places li:visible')).toHaveCount(4);
+  const poll = await hold(`**/api/g/${id}`);
+  await poll.arrived;
+  own.release();
+  await expect(a.locator('#places li:visible')).toHaveCount(2);
+  poll.release();
+  await expect(a.locator('#places li:visible')).toHaveCount(4, { timeout: 10_000 });
 });
