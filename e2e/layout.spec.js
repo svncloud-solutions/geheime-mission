@@ -20,7 +20,7 @@ async function check(page, where) {
       if (r.height < 47.5 && !el.closest('label')) out.push(`zu niedrig (${r.height}): ${name}`);
       if (el.matches('.field') && parseFloat(getComputedStyle(el).fontSize) < 16) out.push(`Schrift unter 16 px: ${name}`);
       if (el.matches('.player')) {
-        const box = el.querySelector('span').getBoundingClientRect();
+        const box = el.querySelector('.tile').getBoundingClientRect();
         for (const t of el.querySelectorAll('b, small')) {
           const b = t.getBoundingClientRect();
           if (b.top < box.top - 8 || b.bottom > r.bottom || t.scrollWidth > t.clientWidth + 1 && t.clientWidth) out.push(`Text passt nicht: ${name}`);
@@ -129,7 +129,7 @@ test('Kontrast und Spielkarte in jedem Thema', async ({ server, phone }) => {
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
       };
       const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-      return [['cream', 'base'], ['cream', 'ray'], ['cream', 'deep'], ['cream', 'coal'], ['cream', 'iron'], ['ink', 'accent'], ['accent', 'coal'], ['ink', 'cream'], ['base', 'cream']]
+      return [['fg', 'sky'], ['cream', 'base'], ['cream', 'deep'], ['cream', 'coal'], ['cream', 'iron'], ['ink', 'accent'], ['accent', 'coal'], ['ink', 'cream']]
         .map(([a, b]) => [a, b, ratio(a, b)]).filter(x => x[2] < 4.5);
     });
     expect(weak, theme).toEqual([]);

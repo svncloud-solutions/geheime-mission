@@ -22,7 +22,7 @@
     <h1>Geheime Mission</h1>
     <p class="lead">Zwei geheime Missionen pro Person, ein ganzer Abend. Bereite dein Spiel vor.</p>
   </header>
-  <div class="sky">{{range .Themes}}{{template "scene" .Key}}{{end}}</div>
+  <div class="sky">{{range .Themes}}{{scene .Key}}{{end}}</div>
   <form id="new" method="post" action="/games" autocomplete="off">
     {{with .Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
     <fieldset>

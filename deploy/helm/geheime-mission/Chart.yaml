@@ -1,0 +1,17 @@
+apiVersion: v2
+name: geheime-mission
+description: Partyspiel für einen ganzen Abend. Jede Person bekommt zwei geheime Missionen.
+type: application
+# Beide Versionen setzt die Release-Pipeline aus dem Git-Tag.
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.36.0-0 <1.39.0-0"
+home: https://github.com/svncloud-solutions/geheime-mission
+sources:
+  - https://github.com/svncloud-solutions/geheime-mission
+keywords: [party, game]
+maintainers:
+  - name: svncloud-solutions
+    url: https://github.com/svncloud-solutions
+annotations:
+  artifacthub.io/license: MIT

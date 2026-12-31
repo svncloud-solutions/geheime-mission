@@ -1,0 +1,10 @@
+publicURL: https://mission.example.org
+trustProxy: true
+httpRoute:
+  enabled: true
+  parentRefs:
+    - name: gateway
+      namespace: gateway-system
+  hostnames: [mission.example.org]
+networkPolicy:
+  enabled: true

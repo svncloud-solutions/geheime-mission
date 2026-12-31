@@ -13,7 +13,6 @@
 {{template "head" .Theme}}
 </head>
 <body data-page="game" data-theme="{{.Theme}}" data-game="{{.ID}}" data-phase="{{.Phase}}" data-me="{{.Me}}" data-state="{{.State}}" data-etag="{{.ETag}}">
-{{template "defs"}}
 <div class="col" id="page">
 <main id="home">
   <header>
@@ -33,7 +32,7 @@
   </section>
 
   <div class="stage" id="stage">
-    <div class="sky">{{template "scene" .Theme}}</div>
+    <div class="sky">{{scene .Theme}}</div>
     <div class="board"><div class="players" id="players"></div>
       <p class="empty" id="empty" hidden>Noch niemand da. Mach den Anfang!</p></div>
   </div>
@@ -73,13 +72,7 @@
 {{template "rules"}}
 </div>
 
-<template id="t-player"><button class="player"><svg viewBox="0 0 200 150" aria-hidden="true">
-  <g class="slip"><rect x="40" y="6" width="120" height="70" rx="6"/><path d="M56 20h88M56 32h60"/></g>
-  <rect class="back" x="8" y="26" width="184" height="118" rx="14"/>
-  <g class="fill"><rect x="8" y="26" width="184" height="118" rx="14"/><rect class="edge" x="12.500" y="30.500" width="175" height="109" rx="10" stroke="url(#air)"/></g>
-  <path class="flap" d="M16 31l77 35q7 3 14 0l77-35"/>
-  <g class="seal"><circle cx="100" cy="64" r="13"/><path d="M94 64l5 5 8-10"/></g>
-</svg><span><b></b> <small></small></span></button></template>
+<template id="t-player"><button class="player"><i class="slip"></i><span class="tile"><b></b> <small></small></span></button></template>
 
 <template id="t-place"><section class="place">
   <h3></h3>

@@ -661,7 +661,7 @@ func TestShortListLimitsRound(t *testing.T) {
 func TestDefaultsOnForm(t *testing.T) {
 	e := newEnv(t)
 	_, page, _ := e.device("").do("GET", "/", nil)
-	if !strings.Contains(page, `value="2027-01-01T00:00"`) || !strings.Contains(page, `value="silvester" data-color="#8a1f22" checked`) {
+	if !strings.Contains(page, `value="2027-01-01T00:00"`) || !strings.Contains(page, `value="silvester" data-color="#101a4e" checked`) {
 		t.Error("Vorgaben am 31.12. fehlen")
 	}
 }

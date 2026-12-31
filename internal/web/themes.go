@@ -9,15 +9,15 @@ import (
 
 type theme struct{ Key, Label, Color string }
 
-// Reihenfolge wie im Formular. Farben und Motiv stehen in app.css und scenes.html.
+// Reihenfolge wie im Formular. Farben und Motiv stehen in app.css und art/.
 var themes = []theme{
-	{"party", "Party", "#0f5c5f"},
-	{"silvester", "Silvester", "#8a1f22"},
-	{"weihnachten", "Weihnachten", "#1d5233"},
-	{"ostern", "Ostern", "#6a4a86"},
-	{"fruehling", "Frühling", "#486824"},
-	{"sommer", "Sommer", "#126079"},
-	{"festival", "Festival", "#6b3320"},
+	{"party", "Party", "#3b1e6d"},
+	{"silvester", "Silvester", "#101a4e"},
+	{"weihnachten", "Weihnachten", "#12506b"},
+	{"ostern", "Ostern", "#bfaaff"},
+	{"fruehling", "Frühling", "#a4d65e"},
+	{"sommer", "Sommer", "#4fd3f2"},
+	{"festival", "Festival", "#5b2464"},
 }
 
 func themeColor(key string) string {

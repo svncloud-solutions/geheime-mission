@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["publicURL"],
+  "$defs": {
+    "missions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "hinweis": { "type": "string", "maxLength": 400 },
+          "nur": {
+            "type": "array",
+            "items": { "enum": ["essen", "party", "silvester", "weihnachten", "ostern", "fruehling", "sommer", "festival"] }
+          }
+        }
+      }
+    },
+    "strings": { "type": "object", "additionalProperties": { "type": "string" } }
+  },
+  "properties": {
+    "global": { "type": "object" },
+    "publicURL": { "type": "string", "pattern": "^(https?://[^/?#@\\s]+/?)?$" },
+    "missions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "saetze": { "$ref": "#/$defs/missions" },
+        "reaktionen": { "$ref": "#/$defs/missions" },
+        "aufgaben": { "$ref": "#/$defs/missions" },
+        "existingConfigMap": { "type": "string" }
+      }
+    },
+    "trustProxy": { "type": "boolean" },
+    "logLevel": { "enum": ["debug", "info", "warn", "error"] },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "digest": { "type": "string", "pattern": "^(sha256:[a-f0-9]{64})?$" },
+        "pullPolicy": { "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": { "type": "array", "items": { "type": "object", "required": ["name"] } },
+    "persistence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "size": { "type": "string", "pattern": "^[0-9]+(Ki|Mi|Gi|Ti)$" },
+        "storageClass": { "type": "string" },
+        "existingClaim": { "type": "string" }
+      }
+    },
+    "httpRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "parentRefs": { "type": "array", "items": { "type": "object", "required": ["name"] } },
+        "hostnames": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "annotations": { "$ref": "#/$defs/strings" }
+      },
+      "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
+      "then": { "properties": { "parentRefs": { "minItems": 1 }, "hostnames": { "minItems": 1 } } }
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string" },
+        "annotations": { "$ref": "#/$defs/strings" },
+        "hosts": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "tls": { "type": "array", "items": { "type": "object" } }
+      },
+      "if": { "properties": { "enabled": { "const": true } }, "required": ["enabled"] },
+      "then": { "properties": { "hosts": { "minItems": 1 } } }
+    },
+    "service": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "port": { "type": "integer", "minimum": 1, "maximum": 65535 } }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean" }, "from": { "type": "array", "items": { "type": "object" } } }
+    },
+    "resources": { "type": "object" },
+    "goMemLimit": { "type": "string", "pattern": "^([0-9]+(B|KiB|MiB|GiB))?$" },
+    "podAnnotations": { "$ref": "#/$defs/strings" },
+    "nodeSelector": { "$ref": "#/$defs/strings" },
+    "tolerations": { "type": "array", "items": { "type": "object" } },
+    "affinity": { "type": "object" }
+  }
+}

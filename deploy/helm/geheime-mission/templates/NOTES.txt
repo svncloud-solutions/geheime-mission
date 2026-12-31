@@ -1,0 +1,24 @@
+Geheime Mission läuft unter {{ .Values.publicURL }}
+
+Prüfen:
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "gm.fullname" . }}
+{{- if not (or .Values.httpRoute.enabled .Values.ingress.enabled) }}
+
+Es ist weder httpRoute noch ingress eingeschaltet. Zum Ausprobieren auf diesem Rechner mit
+publicURL=http://localhost:8080 installieren und dann:
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "gm.fullname" . }} 8080:{{ .Values.service.port }}
+{{- else if not .Values.trustProxy }}
+
+ACHTUNG: trustProxy ist aus. Alle Gäste teilen sich dann die Adresse des Gateways und damit
+das Limit von 10 neuen Spielen pro Stunde. Setzt das Gateway X-Forwarded-For, trustProxy=true wählen.
+{{- end }}
+{{- if not (or (include "gm.missions" .) .Values.missions.existingConfigMap) }}
+
+ACHTUNG: Es läuft nur die kurze Beispielliste, sie reicht für kleine Runden.
+Eigene Missionen: README, Abschnitt „Eigene Missionen“.
+{{- end }}
+{{- if not .Values.persistence.enabled }}
+
+ACHTUNG: persistence ist aus. Bei einem neuen Pod, also auch bei jedem Update und jeder Änderung
+der Missionsliste, sind laufende Spiele weg. Für den Betrieb persistence.enabled=true wählen.
+{{- end }}
