@@ -124,7 +124,7 @@ function gamePage() {
         const json = await res.json();
         if (res.status === 404) location.reload();
         if (!res.ok) throw Object.assign(new Error(json.message), { rule: json.error });
-        if (json.phase) etag = res.headers.get('ETag');
+        if (json.phase) json.etag = res.headers.get('ETag');
         return json;
       } catch (err) {
         if (err.rule) throw err;
@@ -180,6 +180,7 @@ function gamePage() {
   function apply(next) {
     const before = state;
     state = next;
+    etag = next.etag; // erst hier: eine verworfene Antwort darf das ETag nicht ändern
     version++;
     if (next.me !== before.me || next.phase !== before.phase) card = null;
     if (next.me === null && before.me !== null && sheet) close();

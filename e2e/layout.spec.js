@@ -33,6 +33,7 @@ async function check(page, where) {
 }
 
 async function inThumbZone(page, selector) {
+  await expect(page.locator(selector)).toBeVisible();
   const box = await page.locator(selector).boundingBox();
   const { height } = page.viewportSize();
   expect(box.y).toBeGreaterThan(height / 2);
@@ -69,6 +70,7 @@ for (const width of [320, 390, 430]) {
       await a.evaluate(() => window.scrollTo(0, 0));
       await inThumbZone(a, '.if-running .go');
       await a.locator('.if-running .go').tap();
+      await expect(a.locator('#s-card')).toBeVisible();
       await check(a, 'Karte');
       await inThumbZone(a, '#s-card .go');
       await a.locator('#s-card .go').tap();

@@ -8,6 +8,6 @@ module.exports = defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [['list']],
+  reporter: process.env.CI ? [['list'], ['github']] : [['list']],
   use: { hasTouch: true, isMobile: true, locale: 'de-DE', timezoneId: 'Europe/Berlin', viewport: { width: 390, height: 844 } },
 });

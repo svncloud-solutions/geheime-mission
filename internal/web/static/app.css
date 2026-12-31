@@ -70,7 +70,7 @@ body:not([data-phase=lobby]) .if-lobby,
 body:not([data-phase=running]) .if-running,
 body:not([data-phase=reveal]) .if-reveal,
 body[data-me=""] .if-in,
-body:not([data-me=""]) .if-out{display:none}
+body:not([data-me=""]) .if-out{display:none!important}
 
 /* Startansicht */
 main{padding-top:max(22px,env(safe-area-inset-top))}
@@ -178,7 +178,7 @@ summary::after{content:"";flex:none;width:11px;height:11px;margin:0 12px 6px aut
 .sheet{--dock:var(--coal);position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;background:var(--coal);color:var(--cream);outline:0;scroll-padding-bottom:24px}
 .sheet.bright{background:var(--accent);color:var(--ink)}
 .sheet.bright :focus-visible{outline-color:var(--ink)}
-.sheet>*{max-width:480px;min-height:100%;margin:auto;padding:max(28px,env(safe-area-inset-top)) var(--right) calc(var(--bottom) + 16px + var(--kb)) var(--left);display:flex;flex-direction:column;gap:16px}
+.sheet>*{max-width:480px;min-height:100%;margin:auto;padding:max(28px,env(safe-area-inset-top)) var(--right) calc(var(--bottom) + 16px + var(--kb)) var(--left);display:flex;flex-direction:column;gap:22px}
 .sheet.mid>*{text-align:center}
 .sheet.mid>*>:first-child{margin-top:auto}
 .sheet h2{font-size:clamp(38px,11vw,54px);text-wrap:balance}
