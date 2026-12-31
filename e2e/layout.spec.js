@@ -99,6 +99,8 @@ for (const width of [320, 390, 430]) {
     await p.locator('#names input').first().fill('Anna');
     await p.keyboard.press('Enter');
     await expect(p.locator('#names input').nth(1)).toBeFocused();
+    await p.locator('#title').press('Enter');
+    await expect(p).toHaveURL(`${server.url}/`);
     while (await p.locator('#add').isVisible()) await p.locator('#add').tap();
     await expect(p.locator('#names input')).toHaveCount(12);
     await check(p, 'Formular mit 12 Zeilen');
@@ -107,13 +109,112 @@ for (const width of [320, 390, 430]) {
   });
 }
 
-test('breiter Bildschirm zeigt dieselbe Spalte', async ({ server, phone }) => {
-  const p = await phone({ viewport: { width: 1280, height: 800 }, isMobile: false });
-  await createGame(server, p);
-  const box = await p.locator('#home').boundingBox();
-  expect(box.width).toBe(480);
-  expect(Math.round(box.x)).toBe(400);
+// Flächen reichen bis zum Rand, und kein Text stößt an oder liegt unter dem Haken.
+const screens = {
+  'iPhone SE (1. Generation)': [320, 568], 'iPhone 12 und 13 mini': [375, 812], 'iPhone 17': [402, 874], 'iPhone 17 Pro Max': [440, 956],
+  'iPhone 17 bei 75 % Zoom': [536, 1165], 'iPhone 17 Pro Max bei 75 % Zoom': [587, 1275], 'iPhone 17 bei 50 % Zoom': [804, 1748],
+  'iPhone 13 mini quer': [812, 375], 'iPad mini': [744, 1133], 'iPad mini quer': [1133, 744], Computer: [1280, 800],
+};
+for (const [name, [width, height]] of Object.entries(screens)) {
+  test(`füllt den Bildschirm: ${name}`, async ({ server, phone }) => {
+    const p = await phone({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const full = async (selectors, where) => {
+      const bad = await p.evaluate(list => list.flatMap(sel => {
+        const el = [...document.querySelectorAll(sel)].find(e => e.checkVisibility());
+        if (!el) return [`fehlt: ${sel}`];
+        const r = el.getBoundingClientRect();
+        return Math.abs(r.left) > 0.5 || Math.abs(r.right - document.documentElement.clientWidth) > 0.5 ? [`${sel}: ${r.left} bis ${r.right}`] : [];
+      }), selectors);
+      expect(bad, where).toEqual([]);
+      await check(p, where);
+    };
+    await p.goto(server.url);
+    for (const theme of await p.locator('.theme').all()) {
+      await theme.tap();
+      const fits = await theme.evaluate(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el.querySelector('span'));
+        const text = range.getBoundingClientRect(), box = el.getBoundingClientRect(), tick = getComputedStyle(el, '::after');
+        return text.right <= box.right && text.left >= box.left + parseFloat(tick.left) + parseFloat(tick.width) && range.getClientRects().length === 1;
+      });
+      expect(fits, await theme.innerText()).toBe(true);
+    }
+    // Bis 800 px deckt die Szene selbst die ganze Breite ab, darüber läuft der Boden weiter.
+    const scene = await p.locator('.scene:visible').boundingBox();
+    if (width <= 800) expect(scene.width).toBeGreaterThanOrEqual(width);
+    const form = await p.locator('#reveal').boundingBox();
+    expect(form.width).toBeLessThanOrEqual(560);
+    expect(Math.abs(form.x - (width - form.x - form.width))).toBeLessThan(1);
+    await full(['.sky', '.dock', '#rules'], 'Formular');
+    await createGame(server, p, { names: ['Anna', 'Maximiliane-Alexandrineee'.slice(0, 24)], theme: 'weihnachten' });
+    await claim(p, 'Anna');
+    await full(['.sky', '.board', '.dock', '#rules'], 'Lobby');
+  });
+}
+
+test('offene Spiele auf der Startseite', async ({ server, listing, phone }) => {
+  const a = await phone();
+  await createGame(server, a, { names: ['Anna'] });
+  await a.goto(server.url);
+  await expect(a.locator('#games')).toHaveCount(0);
+
+  const url = await createGame(listing, a, { names: ['Anna', 'Ben'], theme: 'silvester', title: 'Silvester 2027' });
+  await expect(a.locator('#game-title')).toHaveText('Silvester 2027');
+  for (const theme of ['party', 'weihnachten', 'ostern', 'fruehling', 'sommer', 'festival']) await createGame(listing, a, { names: theme === 'party' ? [] : all, theme, title: theme === 'ostern' ? 'W'.repeat(40) : '' });
+  for (const [width, height] of [[320, 568], [402, 874], [744, 1133]]) {
+    const p = await phone({ viewport: { width, height }, reducedMotion: 'reduce' });
+    await p.goto(listing.url);
+    await expect(p.locator('.game')).toHaveCount(7);
+    await check(p, `Liste bei ${width} px`);
+    await p.locator('#games .alt').tap();
+    await expect(p.locator('#new-title')).toBeInViewport();
+    await inThumbZone(p, '#create');
+    await p.locator('.game', { hasText: 'Silvester 2027' }).tap();
+    await expect(p).toHaveURL(url);
+    await expect(p.locator('.player')).toHaveCount(2);
+  }
 });
+
+// Spielkarte zum Hinstellen: alles auf einem Bildschirm, nichts überlappt, der Code bleibt groß.
+const stands = {
+  'iPhone SE (1. Generation)': [320, 460], 'iPhone 13 mini': [375, 630], 'iPhone 17': [402, 740], 'iPhone 17 Pro Max': [440, 820],
+  'iPhone quer': [812, 325], 'iPad mini': [744, 1133], 'iPad mini mit Leisten': [744, 1026], 'iPad mini quer': [1133, 744],
+  'iPad mini quer mit Leisten': [1133, 660], 'iPad Pro 13': [1024, 1366], 'iPad Pro 13 quer': [1366, 1024],
+};
+for (const [name, [width, height]] of Object.entries(stands)) {
+  test(`Spielkarte groß anzeigen: ${name}`, async ({ server, phone }) => {
+    const p = await phone({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const url = await createGame(server, p, { theme: 'party' });
+    await p.goto(`${url}/karte#anzeigen`);
+    await expect(p.locator('#show-end')).toBeVisible();
+    await p.evaluate(() => document.fonts.ready);
+    const bad = await p.evaluate(() => {
+      const out = [];
+      const seen = sel => [...document.querySelectorAll(sel)].filter(e => e.checkVisibility());
+      const parts = seen('.card-head h1, .scene, .scan .qr, .scan h2, .scan p, .idea p, .steps h3, .steps p, .close');
+      const boxes = parts.map(el => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return [el, el.matches('h1, h2, h3, p') ? range.getBoundingClientRect() : el.getBoundingClientRect()];
+      });
+      const label = el => `${el.className?.baseVal ?? el.className ?? ''} ${el.textContent.trim().slice(0, 20)}`;
+      for (const [el, r] of boxes) {
+        if (r.top < -0.5 || r.bottom > innerHeight + 0.5) out.push(`abgeschnitten: ${label(el)}`);
+        if (!el.matches('.scene') && (r.left < 0 || r.right > innerWidth)) out.push(`ragt heraus: ${label(el)}`);
+      }
+      boxes.forEach(([a, r], i) => boxes.slice(i + 1).forEach(([b, q]) => {
+        const over = Math.min(r.right, q.right) - Math.max(r.left, q.left) > 1 && Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) > 3;
+        if (over) out.push(`überlappt: ${label(a)} / ${label(b)}`);
+      }));
+      const head = document.querySelector('.card-head');
+      if (seen('.scene').length && head.scrollHeight > head.clientHeight + 1) out.push('Szene abgeschnitten');
+      const qr = document.querySelector('.scan .qr').getBoundingClientRect().width;
+      if (qr < 160) out.push(`Code zu klein: ${qr}`);
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });
+}
 
 test('Kontrast und Spielkarte in jedem Thema', async ({ server, phone }) => {
   const p = await phone();
@@ -135,7 +236,7 @@ test('Kontrast und Spielkarte in jedem Thema', async ({ server, phone }) => {
         .map(([a, b]) => [a, b, ratio(a, b)]).filter(x => x[2] < 4.5);
     });
     expect(weak, theme).toEqual([]);
-    const url = await createGame(server, p, { theme });
+    const url = await createGame(server, p, { theme, title: theme === 'party' ? '' : 'Silvesterfeier bei Bartholomäus & Dana 27'.slice(0, 40) });
     await p.goto(`${url}/karte`);
     await p.emulateMedia({ media: 'print' });
     const cut = await p.evaluate(() => {

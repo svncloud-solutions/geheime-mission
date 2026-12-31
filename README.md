@@ -16,7 +16,7 @@ Ein Partyspiel für einen ganzen Abend. Jede Person bekommt aufs Handy zwei gehe
 Mit Docker:
 
 ```bash
-docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080 ghcr.io/svncloud-solutions/geheime-mission:0.1.2
+docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080 ghcr.io/svncloud-solutions/geheime-mission:0.2.0
 ```
 
 Mit Go 1.27 aus dem Quellcode:
@@ -39,7 +39,7 @@ Voraussetzungen: Kubernetes 1.36 bis 1.38, Helm 4, ein Gateway (Gateway API) ode
 
 ```bash
 helm upgrade --install party oci://ghcr.io/svncloud-solutions/charts/geheime-mission \
-  --version 0.1.2 --namespace party --create-namespace \
+  --version 0.2.0 --namespace party --create-namespace \
   -f values.yaml -f missionen.yaml
 ```
 
@@ -84,6 +84,7 @@ ingress:
 | `missions.saetze`, `.reaktionen`, `.aufgaben` | leer | Eigene Missionen. |
 | `missions.existingConfigMap` | leer | Stattdessen eine vorhandene ConfigMap mit dem Schlüssel `missionen.json`. |
 | `trustProxy` | `false` | `true`, wenn Gateway oder Ingress `X-Forwarded-For` setzen. Sonst teilen sich alle Gäste ein Limit für neue Spiele. Ohne Proxy davor nicht einschalten, sonst lässt sich das Limit umgehen. |
+| `listGames` | `false` | Zeigt offene Spiele auf der Startseite, mit Namen und Link. Nur für geschlossene Netze, siehe [Sicherheit](#sicherheit-und-grenzen). |
 | `persistence.enabled` | `false` | Volume statt `emptyDir`. **Für den Betrieb einschalten**: Sonst sind bei jedem neuen Pod alle Spiele weg, auch nach einem Update oder einer geänderten Missionsliste. |
 | `persistence.size`, `.storageClass`, `.existingClaim` | `100Mi`, leer, leer | Größe, Klasse oder vorhandener Claim. |
 | `networkPolicy.enabled` | `false` | Sperrt jeden ausgehenden Verkehr. Die App braucht keinen. |
@@ -163,7 +164,7 @@ Außerhalb von Helm liest die App dasselbe als JSON, ohne die äußere Ebene `mi
 ```bash
 docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080 \
   -v "$PWD/missionen.json:/missionen.json:ro" -e MISSIONS_FILE=/missionen.json \
-  ghcr.io/svncloud-solutions/geheime-mission:0.1.2
+  ghcr.io/svncloud-solutions/geheime-mission:0.2.0
 ```
 
 Wer die ConfigMap selbst verwaltet, etwa per GitOps, nennt sie in `missions.existingConfigMap`:
@@ -174,9 +175,12 @@ kubectl -n party create configmap meine-missionen --from-file=missionen.json
 
 Nach einer Änderung dieser ConfigMap den Pod selbst neu starten. Wer die ConfigMap im Cluster lesen darf, kann auch die Missionen lesen.
 
-## Spielkarte drucken
+## Spielkarte zeigen oder drucken
 
-Nach dem Erstellen auf **Spielkarte drucken** tippen. Auf dem iPhone öffnet sich das Druckfenster von iOS: dort einen AirPrint-Drucker wählen oder über „Teilen“ das PDF per AirDrop weitergeben. Auf Android „Als PDF speichern“ wählen. Auf der Karte stehen keine Namen. Die Uhrzeit der Auflösung lässt sich beim Start noch ändern, dann gilt die Anzeige auf dem Handy.
+Nach dem Erstellen auf **Spielkarte zeigen oder drucken** tippen. Auf der Karte stehen keine Namen. Die Uhrzeit der Auflösung lässt sich beim Start noch ändern, dann gilt die Anzeige auf dem Handy.
+
+- **Groß anzeigen:** Tablet oder Handy auf den Tisch stellen, alle scannen den Code vom Bildschirm. Auf dem Tablet stehen auch die acht Schritte dabei. Solange die Seite offen ist, bleibt der Bildschirm an, soweit das Gerät es zulässt.
+- **Drucken:** Auf dem iPhone öffnet sich das Druckfenster von iOS: dort einen AirPrint-Drucker wählen oder über „Teilen“ das PDF per AirDrop weitergeben. Auf Android „Als PDF speichern“ wählen.
 
 ## Konfiguration ohne Helm
 
@@ -187,6 +191,7 @@ Nach dem Erstellen auf **Spielkarte drucken** tippen. Auf dem iPhone öffnet sic
 | `DATA_DIR` | `/data` | Ordner für die Spiele, muss beschreibbar sein. |
 | `MISSIONS_FILE` | leer | Eigene Missionen als JSON. Leer: Beispielliste. |
 | `TRUST_PROXY` | `false` | Letzten Eintrag aus `X-Forwarded-For` als Adresse des Gasts verwenden. |
+| `LIST_GAMES` | `false` | Offene Spiele auf der Startseite zeigen. |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn` oder `error`. |
 
 `/healthz` und `/readyz` sind für Probes gedacht. Logs gehen als JSON nach stdout und enthalten keine Namen, Sicherheitszahlen, Tokens oder vollständigen Spiel-IDs.
@@ -194,12 +199,13 @@ Nach dem Erstellen auf **Spielkarte drucken** tippen. Auf dem iPhone öffnet sic
 ## Sicherheit und Grenzen
 
 - **Die Sicherheitszahl ist nur ein Schummelschutz.** Zwei Ziffern halten neugierige Gäste auf, keine Angreifer. Nach 3 Fehlversuchen ist der Name auf neuen Geräten 5 Minuten gesperrt, danach jeweils doppelt so lang, höchstens 60 Minuten. Angemeldete Handys funktionieren weiter und zeigen die Fehlversuche an.
-- Wer den Link kennt, kann beitreten. Er enthält 120 Bit Zufall und steht in keiner Liste.
+- Wer den Link kennt, kann beitreten. Er enthält 120 Bit Zufall und steht in keiner Liste, solange `listGames` aus ist.
+- Mit `listGames` sieht jeder Besucher der Startseite die 20 neuesten Spiele samt Titel und Namen und kann sie öffnen. Vor dem Schritt ins offene Internet wieder ausschalten.
 - Ein Spiel verschwindet 7 Tage nach dem Erstellen, frühestens 24 Stunden nach der Auflösung.
 - Höchstens 1000 Spiele gleichzeitig, je Adresse 10 neue Spiele pro Stunde und 30 pro Tag.
 - Genau eine Instanz, keine Hochverfügbarkeit.
 - Wer den Server betreibt, kann in den Dateien unter `DATA_DIR` Namen, Zahlen und Missionen lesen. Anmeldetokens liegen dort nur als Hash.
-- Die Oberfläche ist für Handys gemacht. Am Computer erscheint dieselbe schmale Spalte.
+- Die Oberfläche ist für Handys gemacht. Himmel und Flächen füllen jede Breite, der Inhalt wird höchstens 560 px breit.
 - Getestet ist automatisch nur Chromium. Safari auf dem iPhone wird nicht automatisch geprüft.
 
 Eine Sicherheitslücke gefunden? Bitte über [Security Advisories](https://github.com/svncloud-solutions/geheime-mission/security/advisories/new) melden, nicht als Issue.
@@ -219,8 +225,8 @@ Container mit 64 MiB Limit, Runden mit 8 Personen, gemessen am 31.12.2026 auf am
 Beides ist ohne Schlüssel mit cosign signiert, die Stückliste (SBOM) hängt am Image und am Release:
 
 ```bash
-cosign verify ghcr.io/svncloud-solutions/geheime-mission:0.1.2 \
-  --certificate-identity-regexp '^https://github.com/svncloud-solutions/geheime-mission/\.github/workflows/release\.yml@refs/tags/v' \
+cosign verify ghcr.io/svncloud-solutions/geheime-mission:0.2.0 \
+  --certificate-identity-regexp '^https://github.com/svncloud-solutions/geheime-mission/\.github/workflows/release\.yml@refs/heads/main$' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
@@ -236,11 +242,7 @@ cosign verify ghcr.io/svncloud-solutions/geheime-mission:0.1.2 \
 
 Es gibt keinen Build-Schritt für die Oberfläche. Die Pixelfiguren stehen als Text in [`internal/web/art`](internal/web/art), jeder Buchstabe ist eine Farbe. Aufbau und Entscheidungen: [`docs/plan.md`](docs/plan.md).
 
-Ein Release entsteht durch ein Tag:
-
-```bash
-git tag v0.1.2 && git push origin v0.1.2
-```
+Ein Release entsteht von selbst: `version` und `appVersion` in [`Chart.yaml`](deploy/helm/geheime-mission/Chart.yaml) erhöhen und nach `main` mergen. Gibt es zu der Version noch kein Tag, prüft und veröffentlicht die Pipeline Image und Chart und legt Tag und Release an.
 
 ## Lizenz
 

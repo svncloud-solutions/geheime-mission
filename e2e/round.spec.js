@@ -205,6 +205,22 @@ test('teilen, kopieren, QR-Code und Spielkarte', async ({ server, phone }) => {
   await a.locator('#do-print').tap();
   expect(await a.evaluate(() => window.printed)).toBe(true);
 
+  // Groß anzeigen hält den Bildschirm wach. Schließen, Escape und „Zurück“ beenden die Anzeige.
+  await a.evaluate(() => {
+    window.locks = 0;
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { window.locks++; } } });
+  });
+  for (const leave of [() => a.locator('#show-end').tap(), () => a.keyboard.press('Escape'), () => a.goBack()]) {
+    await a.locator('#show').tap();
+    await expect(a.locator('body')).toHaveAttribute('data-show', '');
+    await expect(a.locator('.tools')).toBeHidden();
+    await expect(a.locator('.scan .qr')).toBeVisible();
+    await leave();
+    await expect(a.locator('body')).not.toHaveAttribute('data-show');
+    await expect(a.locator('.tools')).toBeVisible();
+  }
+  expect(await a.evaluate(() => window.locks)).toBe(3);
+
   // Ohne Web Share API bleibt Kopieren übrig.
   const b = await phone();
   await b.addInitScript(() => { delete Navigator.prototype.share; });

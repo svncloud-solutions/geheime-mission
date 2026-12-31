@@ -1,5 +1,6 @@
 publicURL: https://mission.example.org
 trustProxy: true
+listGames: true
 image:
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 ingress:

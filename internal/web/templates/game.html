@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="{{.Theme}}">
 <head>
-<title>Geheime Mission</title>
+<title>{{with .Title}}{{.}} – {{end}}Geheime Mission</title>
 <meta name="description" content="Öffne den Link und such dir deinen Namen aus.">
-<meta property="og:title" content="Du bist zu Geheime Mission eingeladen">
+<meta property="og:title" content="{{with .Title}}{{.}}: {{end}}Du bist zu Geheime Mission eingeladen">
 <meta property="og:description" content="Öffne den Link und such dir deinen Namen aus.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="{{public (asset "og.png")}}">
@@ -17,6 +17,7 @@
 <main id="home">
   <header>
     <h1>Geheime Mission</h1>
+    {{with .Title}}<h2 id="game-title">{{.}}</h2>{{end}}
     <p class="lead" id="lead" aria-live="polite"></p>
   </header>
 
@@ -26,7 +27,7 @@
       <button class="alt" id="share" hidden>Teilen</button>
       <button class="alt" id="copy">Kopieren</button>
       {{if .QRPath}}<button class="alt" id="qr">QR-Code</button>{{end}}
-      <a class="alt" id="print" href="/g/{{.ID}}/karte">Spielkarte drucken</a>
+      <a class="alt" id="print" href="/g/{{.ID}}/karte">Spielkarte zeigen oder drucken</a>
     </div>
     <input class="field" id="link" type="text" readonly value="{{.Invite}}" aria-label="Einladungslink" hidden>
   </section>
@@ -60,7 +61,7 @@
       <button class="go" id="start">Spiel starten</button>
     </div>
     <div class="if-running">
-      <button class="go" data-open="card">Nochmal nachschauen</button>
+      <button class="go" data-open="card">Deine Missionen anschauen</button>
       <button class="alt" disabled>Auflösung ab <span data-when></span></button>
     </div>
     <div class="if-reveal">

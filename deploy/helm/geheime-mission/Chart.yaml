@@ -2,9 +2,9 @@ apiVersion: v2
 name: geheime-mission
 description: Partyspiel für einen ganzen Abend. Jede Person bekommt zwei geheime Missionen.
 type: application
-# Beide Versionen setzt die Release-Pipeline aus dem Git-Tag.
-version: 0.1.2
-appVersion: "0.1.2"
+# Eine neue Version auf main löst das Release aus. Beide Angaben gemeinsam erhöhen.
+version: 0.2.0
+appVersion: "0.2.0"
 kubeVersion: ">=1.36.0-0 <1.39.0-0"
 home: https://github.com/svncloud-solutions/geheime-mission
 sources:

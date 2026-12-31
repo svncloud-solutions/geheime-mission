@@ -25,6 +25,7 @@ import (
 const (
 	MaxPlayers   = 12
 	MaxNameLen   = 24
+	MaxTitleLen  = 40
 	MaxRevealIn  = 7 * 24 * time.Hour // Auflösung, gerechnet ab Erstellen oder Start
 	Validity     = 7 * 24 * time.Hour // so lange gelten Link und Spielkarte mindestens
 	Retention    = 24 * time.Hour     // nach der Auflösung
@@ -65,6 +66,7 @@ var (
 	ErrNameLength   = rule("name_length", fmt.Sprintf("Ein Name hat 1 bis %d Zeichen.", MaxNameLen))
 	ErrNameInvalid  = rule("name_invalid", "Ein Name enthält unsichtbare Zeichen, die hier nicht gehen.")
 	ErrNameTwice    = rule("name_twice", "Jeder Name darf nur einmal vorkommen.")
+	ErrTitle        = rule("title_invalid", "Der Titel darf höchstens 40 Zeichen lang sein und keine Sonderzeichen wie Umbrüche enthalten.")
 	ErrRevealTime   = rule("reveal_time", "Die Auflösung muss in der Zukunft liegen, höchstens 7 Tage entfernt.")
 	ErrFull         = rule("full", "Die Runde ist voll.")
 	ErrNoPlayer     = rule("no_player", "Diese Person gibt es hier nicht.")
@@ -106,6 +108,7 @@ func (p *Player) Claimed() bool { return p.Number != "" }
 type Game struct {
 	ID        string           `json:"id"`
 	Rev       uint64           `json:"rev"`
+	Title     string           `json:"title,omitempty"` // freiwillig, zum Beispiel „Silvester 2027“
 	CreatedAt time.Time        `json:"createdAt"`
 	RevealAt  time.Time        `json:"revealAt"`
 	StartedAt time.Time        `json:"startedAt,omitzero"`
@@ -162,25 +165,40 @@ func (g *Game) add(p Player) error {
 	return nil
 }
 
+// SetTitle prüft und setzt den Titel. Leer heißt: ohne Titel.
+func (g *Game) SetTitle(t string) error {
+	t = strings.Join(strings.Fields(t), " ")
+	if t != "" && (utf8.RuneCountInString(t) > MaxTitleLen || !readable(t)) {
+		return ErrTitle
+	}
+	g.Title = t
+	return nil
+}
+
 func checkName(n string) error {
 	if c := utf8.RuneCountInString(n); c < 1 || c > MaxNameLen {
 		return ErrNameLength
 	}
+	if !readable(n) {
+		return ErrNameInvalid
+	}
+	return nil
+}
+
+// readable lehnt Steuer- und Richtungszeichen ab und verlangt mindestens ein sichtbares Zeichen.
+func readable(n string) bool {
 	visible := false
 	for _, r := range n {
 		switch {
 		case r == '\u200d' || r == '\ufe0f' || r >= 0xE0020 && r <= 0xE007F:
 			// Verbinder, Darstellungswahl und Flaggen-Tags gehören zu Emojis.
 		case r == utf8.RuneError || unicode.IsControl(r) || unicode.Is(unicode.Cf, r) || unicode.Is(unicode.Co, r):
-			return ErrNameInvalid
+			return false
 		case !unicode.IsSpace(r) && !unicode.Is(unicode.M, r):
 			visible = true
 		}
 	}
-	if !visible {
-		return ErrNameInvalid
-	}
-	return nil
+	return visible
 }
 
 // Phase bestimmt den Abschnitt zum Zeitpunkt now.

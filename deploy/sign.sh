@@ -10,12 +10,13 @@ image=$1 chart=$2 sbom=$3
 read -ra sign_args <<< "${SIGN_ARGS:-}"
 read -ra verify_args <<< "${VERIFY_ARGS:-}"
 
-signed() { cosign verify "${verify_args[@]}" "$1" > /dev/null 2>&1; }
+# Der Typ gehört zur Prüfung: cosign 3.1.5 lässt auch eine angehängte SBOM als Signatur gelten.
+signed() { cosign verify "${verify_args[@]}" "$1" 2> /dev/null | grep -F '"type":"https://sigstore.dev/cosign/sign/v1"' > /dev/null; }
 attested() { cosign verify-attestation --type spdxjson "${verify_args[@]}" "$image" > /dev/null 2>&1; }
 
 for attempt in 1 2 3 4 5; do
-  attested || cosign attest --yes "${sign_args[@]}" --type spdxjson --predicate "$sbom" "$image"
   signed "$image" || cosign sign --yes "${sign_args[@]}" --recursive "$image"
+  attested || cosign attest --yes "${sign_args[@]}" --type spdxjson --predicate "$sbom" "$image"
   signed "$chart" || cosign sign --yes "${sign_args[@]}" "$chart"
   sleep "${WAIT:-20}"
   if attested && signed "$image" && signed "$chart"; then

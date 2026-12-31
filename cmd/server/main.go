@@ -34,6 +34,7 @@ type config struct {
 	listenAddr   string
 	dataDir      string
 	trustProxy   bool
+	listGames    bool
 	missionsFile string
 	logLevel     slog.Level
 }
@@ -60,6 +61,9 @@ func readConfig(env func(string) string) (config, error) {
 	}
 	if c.trustProxy, err = strconv.ParseBool(or("TRUST_PROXY", "false")); err != nil {
 		errs = append(errs, errors.New("TRUST_PROXY muss true oder false sein"))
+	}
+	if c.listGames, err = strconv.ParseBool(or("LIST_GAMES", "false")); err != nil {
+		errs = append(errs, errors.New("LIST_GAMES muss true oder false sein"))
 	}
 	if err := c.logLevel.UnmarshalText([]byte(or("LOG_LEVEL", "info"))); err != nil {
 		errs = append(errs, errors.New("LOG_LEVEL muss debug, info, warn oder error sein"))
@@ -103,7 +107,7 @@ func run(ctx context.Context, env func(string) string) error {
 		return err
 	}
 	srv, err := web.New(web.Config{
-		PublicURL: c.publicURL, TrustProxy: c.trustProxy, Missions: list, Store: games,
+		PublicURL: c.publicURL, TrustProxy: c.trustProxy, ListGames: c.listGames, Missions: list, Store: games,
 		Location: berlin, Now: time.Now, Log: log,
 	})
 	if err != nil {

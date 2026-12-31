@@ -22,6 +22,11 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 | Mindestzahl an Missionen | Statt 12 je Typ genügen beim Start 2, sonst wäre eine kurze eigene Liste nicht möglich. Reicht sie für eine Runde nicht, sagt das schon das Formular. |
 | Themen | Ergänzung vom 31.12.2026: sieben Themen, wählbar beim Erstellen, für alle in der Runde sichtbar. Das Thema ersetzt den Schalter für Silvester. `nur` nimmt jedes Thema und `essen`. Mehrere Themen gelten als „eins davon“, `essen` kommt als Bedingung hinzu. |
 | Gestaltung | Änderung vom 31.12.2026: Pixel-Look statt der Raclette-Vorlage in `design-referenz.html`. Pixelschrift nur für Titel, Überschriften und die Namen auf den Blöcken, alles andere in Figtree. Alle Figuren sind eigene Zeichnungen. |
+| Bildschirmbreite | Ergänzung vom 31.12.2026: Flächen reichen immer bis zum Rand, der Inhalt ist höchstens 560 px breit. Handys mit verkleinertem Seitenzoom melden Breiten über 480 px, daran war die feste Spalte gescheitert. |
+| Spielkarte am Bildschirm | Ergänzung vom 31.12.2026: „Groß anzeigen“ zeigt dieselbe Karte bildschirmfüllend auf Handy und Tablet, für alle ohne (Farb-)Drucker. Wake Lock hält den Bildschirm an. |
+| Titel | Ergänzung vom 31.12.2026: freiwillig, höchstens 40 Zeichen. Er steht in der Liste, im Spiel, auf der Spielkarte und in der Linkvorschau. Ohne Titel nennt die Liste das Datum. Das Thema zeigt sich erst im Spiel. |
+| Offene Spiele | Ergänzung vom 31.12.2026: Liste auf der Startseite, nur mit `listGames`/`LIST_GAMES` und ab Werk aus, weil der Link sonst der einzige Zugangsschutz ist. Höchstens 20 Einträge, aufgelöste Runden verschwinden nach einem Tag. |
+| Release | Änderung vom 31.12.2026: Statt eines Tags löst eine neue Version in `Chart.yaml` auf `main` das Release aus. Das Tag entsteht erst, wenn alles veröffentlicht und signiert ist. |
 | Namen beim Erstellen | Ergänzung vom 31.12.2026: freiwillig. In der Lobby können sich Personen selbst eintragen, bis 12 oder bis die Missionsliste ausgeschöpft ist. Wer sich selbst eingetragen hat und „Das bin ich nicht“ wählt, verschwindet wieder von der Liste. |
 | Spielkarte | Ergänzung vom 31.12.2026: eigene Seite mit Druckansicht statt PDF-Erzeugung auf dem Server. Das Betriebssystem bringt AirPrint, PDF und Teilen mit. Keine Namen auf der Karte. |
 | Gültigkeit | Ergänzung vom 31.12.2026: 7 Tage ab dem Erstellen, mindestens 24 Stunden nach der Auflösung. Die Auflösung darf bis zu 7 Tage voraus liegen. |
@@ -71,7 +76,7 @@ Je Schritt Tests und ein eigener Commit: Spiellogik, Speicher, HTTP und Sicherhe
 | 8 | `store.TestReloadKeepsEverything`, `web.TestRestart`, Prozessneustart in `e2e`, neuer Pod in `deploy/kind-test.sh` |
 | 9 | `store.TestExpiredGamesDisappear`, `web.TestExpiredLooksUnknown` |
 | 10 | `web.TestNamesAreEscaped`, `e2e` „vier Handys“ mit HTML und Emoji im Namen |
-| 11 | `e2e/layout.spec.js`: 320, 390 und 430 px mit 2, 4, 6, 8, 10 und 12 Personen und langen Namen |
+| 11 | `e2e/layout.spec.js`: 320, 390 und 430 px mit 2, 4, 6, 8, 10 und 12 Personen und langen Namen, dazu neun Bildschirmgrößen vom iPhone SE bis zum Computer |
 | 12 | `deploy/kind-test.sh`: `restricted` erzwungen, Probes grün, Runde über port-forward |
 
 ## Nicht geprüft

@@ -9,7 +9,8 @@ const root = path.join(__dirname, '..');
 const binary = process.env.SERVER || path.join(root, 'bin', 'server');
 
 class Server {
-  constructor(port) {
+  constructor(port, env = {}) {
+    this.env = env;
     this.port = port;
     this.url = `http://localhost:${port}`;
     this.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gm-e2e-'));
@@ -19,7 +20,7 @@ class Server {
     this.process = spawn(binary, [], {
       env: {
         PUBLIC_URL: this.url, LISTEN_ADDR: `127.0.0.1:${this.port}`, DATA_DIR: this.dir, TRUST_PROXY: 'true',
-        MISSIONS_FILE: path.join(root, 'internal/missions/testdata/zwoelf.json'),
+        MISSIONS_FILE: path.join(root, 'internal/missions/testdata/zwoelf.json'), ...this.env,
       },
       stdio: 'ignore',
     });
@@ -68,6 +69,15 @@ exports.test = base.test.extend({
     fs.rmSync(s.dir, { recursive: true });
   }, { scope: 'worker' }],
 
+  // Derselbe Server mit offenen Spielen auf der Startseite.
+  listing: async ({}, use) => {
+    const s = new Server(await freePort(), { LIST_GAMES: 'true' });
+    await s.start();
+    await use(s);
+    await s.stop();
+    fs.rmSync(s.dir, { recursive: true });
+  },
+
   // Ein Handy ist ein eigener Browserkontext mit eigener Adresse für das Ratenlimit.
   phone: async ({ browser }, use) => {
     const open = [];
@@ -90,8 +100,9 @@ exports.test = base.test.extend({
   },
 });
 
-exports.createGame = async (server, page, { names = [], theme = 'party' } = {}) => {
+exports.createGame = async (server, page, { names = [], theme = 'party', title = '' } = {}) => {
   await page.goto(server.url);
+  if (title) await page.locator('#title').fill(title);
   await page.locator(`.theme[data-theme=${theme}]`).tap();
   if (names.length) {
     await page.locator('#names-box summary').tap();

@@ -36,6 +36,10 @@ expect_error 'missions' --set publicURL=https://mission.example.org --set 'missi
 expect_error 'nicht beides' --set publicURL=https://mission.example.org -f deploy/examples/missionen.yaml --set missions.existingConfigMap=x
 expect_error 'hostnames' --set publicURL=https://mission.example.org --set httpRoute.enabled=true --set 'httpRoute.parentRefs[0].name=g'
 
+# Offene Spiele stehen nur auf der Startseite, wenn es ausdrücklich gewählt ist.
+grep -A1 'name: LIST_GAMES' "$tmp/httproute-false-none.yaml" | grep -q '"false"' || fail 'listGames ist nicht aus'
+grep -A1 'name: LIST_GAMES' "$tmp/ingress-false-none.yaml" | grep -q '"true"' || fail 'listGames wirkt nicht'
+
 # Die Vorlage und die eingebaute Beispielliste sind dieselben Missionen.
 python3 - "$tmp/httproute-false-example.yaml" internal/missions/beispiel.json <<'PY'
 import json, re, sys

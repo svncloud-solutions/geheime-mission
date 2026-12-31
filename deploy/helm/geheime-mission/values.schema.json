@@ -36,6 +36,7 @@
       }
     },
     "trustProxy": { "type": "boolean" },
+    "listGames": { "type": "boolean" },
     "logLevel": { "enum": ["debug", "info", "warn", "error"] },
     "image": {
       "type": "object",
