@@ -16,7 +16,7 @@ Ein Partyspiel für einen ganzen Abend. Jede Person bekommt aufs Handy zwei gehe
 Mit Docker:
 
 ```bash
-docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080 ghcr.io/svncloud-solutions/geheime-mission:0.1.1
+docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080 ghcr.io/svncloud-solutions/geheime-mission:0.1.2
 ```
 
 Mit Go 1.27 aus dem Quellcode:
@@ -39,7 +39,7 @@ Voraussetzungen: Kubernetes 1.36 bis 1.38, Helm 4, ein Gateway (Gateway API) ode
 
 ```bash
 helm upgrade --install party oci://ghcr.io/svncloud-solutions/charts/geheime-mission \
-  --version 0.1.1 --namespace party --create-namespace \
+  --version 0.1.2 --namespace party --create-namespace \
   -f values.yaml -f missionen.yaml
 ```
 
@@ -163,7 +163,7 @@ Außerhalb von Helm liest die App dasselbe als JSON, ohne die äußere Ebene `mi
 ```bash
 docker run --rm -p 8080:8080 -e PUBLIC_URL=http://localhost:8080 \
   -v "$PWD/missionen.json:/missionen.json:ro" -e MISSIONS_FILE=/missionen.json \
-  ghcr.io/svncloud-solutions/geheime-mission:0.1.1
+  ghcr.io/svncloud-solutions/geheime-mission:0.1.2
 ```
 
 Wer die ConfigMap selbst verwaltet, etwa per GitOps, nennt sie in `missions.existingConfigMap`:
@@ -219,7 +219,7 @@ Container mit 64 MiB Limit, Runden mit 8 Personen, gemessen am 31.12.2026 auf am
 Beides ist ohne Schlüssel mit cosign signiert, die Stückliste (SBOM) hängt am Image und am Release:
 
 ```bash
-cosign verify ghcr.io/svncloud-solutions/geheime-mission:0.1.1 \
+cosign verify ghcr.io/svncloud-solutions/geheime-mission:0.1.2 \
   --certificate-identity-regexp '^https://github.com/svncloud-solutions/geheime-mission/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -239,7 +239,7 @@ Es gibt keinen Build-Schritt für die Oberfläche. Die Pixelfiguren stehen als T
 Ein Release entsteht durch ein Tag:
 
 ```bash
-git tag v0.1.1 && git push origin v0.1.1
+git tag v0.1.2 && git push origin v0.1.2
 ```
 
 ## Lizenz
