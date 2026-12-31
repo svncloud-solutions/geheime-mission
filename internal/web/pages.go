@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	go_qr "github.com/piglig/go-qr"
 
@@ -23,23 +22,27 @@ type newView struct {
 	MaxPlayers         int
 	MaxNameLen         int
 	RevealAt, Min, Max string
-	Silvester, Essen   bool
+	Theme              string
+	Themes             []theme
+	Essen              bool
 	Error              string
-	When               string // für die Spielregeln
 }
 
 func (s *Server) newView() newView {
 	now := s.Now().In(s.Location)
 	return newView{
-		Names:      make([]string, 4),
 		MaxPlayers: game.MaxPlayers,
 		MaxNameLen: game.MaxNameLen,
-		RevealAt:   time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, s.Location).Format(inputTime),
+		RevealAt:   nextMidnight(now).Format(inputTime),
 		Min:        now.Format(inputTime),
 		Max:        now.Add(game.MaxRevealIn).Format(inputTime),
-		Silvester:  now.Month() == time.December && now.Day() == 31,
-		When:       "zur vereinbarten Uhrzeit",
+		Theme:      themeFor(now),
+		Themes:     themes,
 	}
+}
+
+func nextMidnight(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, t.Location())
 }
 
 func (s *Server) newPage(w http.ResponseWriter, _ *http.Request) {
@@ -56,19 +59,16 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusBadRequest, "Das Formular kam nicht vollständig an. Versuch es nochmal.")
 		return
 	}
-
-	var names []string
 	for _, n := range r.PostForm["name"] {
 		if strings.TrimSpace(n) != "" {
-			names = append(names, n)
+			v.Names = append(v.Names, n)
 		}
 	}
-	v.RevealAt, v.Silvester, v.Essen = r.PostForm.Get("reveal"), r.PostForm.Get("silvester") != "", r.PostForm.Get("essen") != ""
-	if len(names) <= game.MaxPlayers {
-		v.Names = append([]string{}, names...)
-		for len(v.Names) < game.MinPlayers {
-			v.Names = append(v.Names, "")
-		}
+	names := v.Names
+	v.Names = names[:min(len(names), game.MaxPlayers)]
+	v.RevealAt, v.Essen = r.PostForm.Get("reveal"), r.PostForm.Get("essen") != ""
+	if t := r.PostForm.Get("thema"); validTheme(t) {
+		v.Theme = t
 	}
 
 	now := s.Now()
@@ -77,7 +77,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusUnprocessableEntity, "Gib Tag und Uhrzeit der Auflösung an.")
 		return
 	}
-	opts := missions.Options{Silvester: v.Silvester, Essen: v.Essen, Year: now.In(s.Location).Year()}
+	opts := missions.Options{Theme: v.Theme, Essen: v.Essen, Year: now.In(s.Location).Year()}
 	g, err := game.New(names, revealAt, now, opts)
 	if err != nil {
 		var re *game.RuleError
@@ -88,12 +88,12 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n := s.Missions.Capacity(opts); len(names) > n {
-		fail(http.StatusUnprocessableEntity, fmt.Sprintf("Mit diesen Schaltern reicht die Missionsliste nur für %d Personen.", n))
+		fail(http.StatusUnprocessableEntity, fmt.Sprintf("Die Missionsliste reicht für diese Auswahl nur für %d Personen.", n))
 		return
 	}
 	if !s.limiter.allow(clientKey(r, s.TrustProxy), now) {
 		w.Header().Set("Retry-After", "3600")
-		fail(http.StatusTooManyRequests, "Von hier kamen gerade sehr viele neue Spiele. Versuch es in einer Stunde nochmal.")
+		fail(http.StatusTooManyRequests, "Von hier kamen gerade sehr viele neue Spiele. Versuch es später nochmal.")
 		return
 	}
 	if err := s.Store.Create(g); errors.Is(err, store.ErrFull) {
@@ -104,13 +104,8 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusInternalServerError, "Das hat nicht geklappt. Versuch es nochmal.")
 		return
 	}
-	http.Redirect(w, r, "/g/"+g.ID, http.StatusSeeOther)
-}
-
-type playerView struct {
-	Index int
-	Name  string
-	Size  string // Schriftgröße auf dem Pfännchen
+	// Das Fragment zeigt nur dieser Person zuerst Link und Spielkarte.
+	http.Redirect(w, r, "/g/"+g.ID+"#neu", http.StatusSeeOther)
 }
 
 type gameView struct {
@@ -118,35 +113,37 @@ type gameView struct {
 	State      string // JSON für das Script
 	ETag       string
 	Phase      game.Phase
-	Me         string // Index oder leer
-	When, Day  string
-	Silvester  bool
-	Players    []playerView
+	Me         string // ID der Person oder leer
+	Theme      string
+	When, Day  string // geplante Auflösung
+	Until      string // so lange gilt der Link
+	MaxNameLen int
 	Awards     []string
 	QRPath     string
 	QRSize     int
 }
 
-func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
+func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) { s.showGame(w, r, "game.html") }
+
+// cardPage ist die druckbare Spielkarte. Sie nennt keine Namen, denn sie hängt offen aus.
+func (s *Server) cardPage(w http.ResponseWriter, r *http.Request) { s.showGame(w, r, "card.html") }
+
+func (s *Server) showGame(w http.ResponseWriter, r *http.Request, page string) {
 	id := r.PathValue("id")
-	now := s.Now()
 	var v gameView
-	var body []byte
 	err := s.Store.View(id, func(g *game.Game) {
+		now := s.Now()
 		me := g.PlayerByToken(session(r, id))
-		body = s.stateJSON(g, me, now)
+		body := s.stateJSON(g, me, now)
 		at := g.RevealAt.In(s.Location)
 		v = gameView{
 			ID: id, Invite: s.PublicURL.String() + "/g/" + id,
-			State: string(body), ETag: etag(body),
-			Phase: g.Phase(now), When: clockLabel(at), Day: dayLabel(at),
-			Silvester: g.Options.Silvester, Awards: game.Awards[:],
+			State: string(body), ETag: etag(body), Phase: g.Phase(now), Theme: g.Options.Theme,
+			When: clockLabel(at), Day: dayLabel(at), Until: dayLabel(g.ExpiresAt().In(s.Location)),
+			MaxNameLen: game.MaxNameLen, Awards: game.Awards[:],
 		}
 		if me >= 0 {
 			v.Me = fmt.Sprint(me)
-		}
-		for i, p := range g.Players {
-			v.Players = append(v.Players, playerView{i, p.Name, nameSize(p.Name)})
 		}
 	})
 	if err != nil {
@@ -156,18 +153,7 @@ func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
 	if v.QRPath, v.QRSize, err = qrPath(v.Invite); err != nil {
 		s.Log.Error("QR-Code", "error", err)
 	}
-	s.render(w, http.StatusOK, "game.html", v)
-}
-
-func nameSize(n string) string {
-	switch c := utf8.RuneCountInString(n); {
-	case c <= 7:
-		return "s"
-	case c <= 12:
-		return "m"
-	default:
-		return "l"
-	}
+	s.render(w, http.StatusOK, page, v)
 }
 
 func clockLabel(t time.Time) string {

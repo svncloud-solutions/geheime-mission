@@ -103,7 +103,7 @@ func TestConcurrentStartDrawsOnce(t *testing.T) {
 	for range 50 {
 		wg.Go(func() {
 			if err := f.Update(id, func(g *game.Game) error {
-				err := g.Start(l, c.Now())
+				err := g.Start(l, time.Time{}, c.Now())
 				draws.Store(fmt.Sprint(g.Players[0].Missions, g.Players[3].Missions), true)
 				return err
 			}); err != nil {
@@ -145,7 +145,7 @@ func TestReloadKeepsEverything(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		return g.Start(l, c.Now())
+		return g.Start(l, time.Time{}, c.Now())
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -171,7 +171,7 @@ func TestExpiredGamesDisappear(t *testing.T) {
 	c, dir := newClock(), t.TempDir()
 	f := open(t, dir, c)
 	id := create(t, f, c)
-	c.Add(24 * time.Hour)
+	c.Add(game.Validity)
 	if err := f.View(id, func(*game.Game) {}); !errors.Is(err, ErrNotFound) {
 		t.Errorf("View vor dem Aufräumen: %v", err)
 	}
@@ -190,7 +190,7 @@ func TestSweepKeepsLiveGamesAndRunsOnOpen(t *testing.T) {
 	c, dir := newClock(), t.TempDir()
 	f := open(t, dir, c)
 	create(t, f, c)
-	c.Add(23 * time.Hour)
+	c.Add(game.Validity - time.Hour)
 	young := create(t, f, c)
 	c.Add(time.Hour)
 	f = open(t, dir, c)

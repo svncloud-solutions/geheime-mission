@@ -30,11 +30,11 @@ const (
 	Task     Kind = "aufgabe"
 )
 
-// Bedingungen, die einen Schalter beim Erstellen voraussetzen.
-const (
-	OnlySilvester = "silvester"
-	OnlyEssen     = "essen"
-)
+// Themes sind die wählbaren Themen einer Runde. Das erste ist der Standard.
+var Themes = []string{"party", "silvester", "weihnachten", "ostern", "fruehling", "sommer", "festival"}
+
+// OnlyEssen gilt, wenn die Runde zusammen isst.
+const OnlyEssen = "essen"
 
 // minFree Einträge je Hälfte müssen ohne Bedingung verwendbar sein, sonst käme
 // nicht einmal die kleinste Runde zustande.
@@ -53,9 +53,9 @@ type Mission struct {
 
 // Options steuern die Auswahl und die Platzhalter.
 type Options struct {
-	Silvester bool
-	Essen     bool
-	Year      int
+	Theme string `json:"theme"`
+	Essen bool   `json:"essen"`
+	Year  int    `json:"year"`
 }
 
 // List ist eine geprüfte Missionsliste.
@@ -116,8 +116,8 @@ func Parse(data []byte) (*List, error) {
 				errs = append(errs, fmt.Errorf("%s: hinweis ist leer", where))
 			}
 			for _, o := range e.Only {
-				if o != OnlySilvester && o != OnlyEssen {
-					errs = append(errs, fmt.Errorf("%s: nur kennt %q nicht, möglich sind %q und %q", where, o, OnlySilvester, OnlyEssen))
+				if o != OnlyEssen && !slices.Contains(Themes, o) {
+					errs = append(errs, fmt.Errorf("%s: nur kennt %q nicht, möglich sind %s und %s", where, o, strings.Join(Themes, ", "), OnlyEssen))
 				}
 			}
 			*to = append(*to, Mission{Kind: kind, Text: e.Text, Hint: e.Hint, Only: e.Only})
@@ -167,11 +167,26 @@ func (l *List) Draw(n int, o Options) ([][2]Mission, error) {
 	return out, nil
 }
 
-// usable liefert eine neue Liste der Einträge, deren Bedingungen alle erfüllt sind.
+// usable liefert eine neue Liste der Einträge, die zur Runde passen.
 func usable(from []Mission, o Options) []Mission {
-	return slices.DeleteFunc(slices.Clone(from), func(m Mission) bool {
-		return slices.Contains(m.Only, OnlySilvester) && !o.Silvester || slices.Contains(m.Only, OnlyEssen) && !o.Essen
-	})
+	return slices.DeleteFunc(slices.Clone(from), func(m Mission) bool { return !m.fits(o) })
+}
+
+// fits prüft die Bedingungen: Von mehreren Themen genügt eines, „essen“ muss
+// zusätzlich zutreffen.
+func (m Mission) fits(o Options) bool {
+	themed, match := false, false
+	for _, c := range m.Only {
+		if c == OnlyEssen {
+			if !o.Essen {
+				return false
+			}
+			continue
+		}
+		themed = true
+		match = match || c == o.Theme
+	}
+	return !themed || match
 }
 
 func pick(pool []Mission, n, year int) ([]Mission, error) {

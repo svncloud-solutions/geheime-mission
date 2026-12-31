@@ -1,0 +1,58 @@
+{{define "scene"}}<svg class="scene" data-scene="{{.}}" viewBox="0 0 400 130" aria-hidden="true">
+{{- if eq . "party"}}
+  <path d="M-4 12Q100 46 200 26T404 12" fill="none" stroke="#fff3dc" stroke-width="3"/>
+  <path d="M28 21l22 5-15 19z" fill="#f2b134"/><path d="M76 31l22 2-13 20z" fill="#e2673a"/><path d="M126 34l22-1-10 21z" fill="#fff3dc"/><path d="M252 21l22-1-10 21z" fill="#fff3dc"/><path d="M302 18l22-2-9 21z" fill="#e2673a"/><path d="M350 15l22-2-9 21z" fill="#f2b134"/>
+  <g fill="none" stroke="#fff3dc" stroke-width="2"><path d="M58 98q6 14-2 32M92 88q-6 18 2 42M312 90q6 18-2 40M346 100q-6 14 2 30"/></g>
+  <ellipse cx="58" cy="78" rx="17" ry="20" fill="#e2673a"/><ellipse cx="92" cy="70" rx="17" ry="20" fill="#f2b134"/><ellipse cx="312" cy="72" rx="17" ry="20" fill="#7dbfa6"/><ellipse cx="346" cy="80" rx="17" ry="20" fill="#e2673a"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3.500" stroke-linecap="round"><path d="M50 74q1-8 7-10M84 66q1-8 7-10M304 68q1-8 7-10M338 76q1-8 7-10"/></g>
+  <g fill="#f2b134"><circle cx="132" cy="80" r="3.500"/><circle cx="270" cy="66" r="3.500"/><circle cx="118" cy="112" r="3"/></g><g fill="#e2673a"><circle cx="146" cy="104" r="3"/><circle cx="282" cy="104" r="3.500"/></g><g fill="#7dbfa6"><circle cx="126" cy="96" r="3"/><circle cx="262" cy="90" r="3"/></g>
+  {{template "agent"}}
+{{- else if eq . "silvester"}}
+  <g fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#f2b134" transform="translate(134 30)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#fff3dc" transform="translate(28 24) scale(.8)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#e2673a" transform="translate(262 26)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#7dbfa6" transform="translate(370 34) scale(.9)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/></g>
+  <path d="M58 118l-8 14h12zM98 118l8 14H94z" fill="#2a1214"/><circle cx="78" cy="86" r="38" fill="#f2b134"/><circle cx="78" cy="86" r="30" fill="#fff3dc"/><path d="M78 60v5M78 107v5M52 86h5M99 86h5" stroke="#2a1214" stroke-width="4" stroke-linecap="round"/><path d="M78 86V68M78 86l-9-16" fill="none" stroke="#2a1214" stroke-width="5" stroke-linecap="round"/><circle cx="78" cy="86" r="4" fill="#e2673a"/>
+  <g transform="rotate(8 300 90)"><path d="M293 40h14v22q12 10 12 26v46h-38V88q0-16 12-26z" fill="#2f6b4f"/><path d="M292 38h16v20h-16z" fill="#f2b134"/><rect x="294" y="28" width="12" height="12" rx="5" fill="#d9b98a"/><path d="M281 92h38v24h-38z" fill="#fff3dc"/><path d="M300 95l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z" fill="#e2673a"/></g>
+  <path d="M336 74h26q2 28-10 32v28h-6v-28q-12-4-10-32z" fill="#fff3dc" opacity=".5"/><path d="M337 86h24q-1 17-12 19-11-2-12-19z" fill="#f2b134"/><g fill="#fff3dc"><circle cx="345" cy="92" r="2"/><circle cx="352" cy="97" r="2"/><circle cx="347" cy="66" r="2.500"/><circle cx="355" cy="58" r="2"/></g>
+  {{template "agent"}}
+{{- else if eq . "weihnachten"}}
+  <g fill="#fff3dc"><circle cx="30" cy="24" r="3"/><circle cx="138" cy="18" r="3.500"/><circle cx="262" cy="22" r="3"/><circle cx="372" cy="30" r="3.500"/><circle cx="160" cy="54" r="2.500"/><circle cx="246" cy="58" r="2.500"/><circle cx="18" cy="70" r="2.500"/><circle cx="386" cy="74" r="2.500"/></g>
+  <g id="fir"><rect x="78" y="112" width="14" height="22" fill="#7a4a24"/><path d="M85 14l26 36H59z" fill="#4a9160"/><path d="M85 36l34 42H51z" fill="#3d8050"/><path d="M85 62l42 54H43z" fill="#327044"/><path d="M85 2l3.600 8 8.600 1-6.300 6 1.600 8.600-7.500-4.200-7.500 4.200 1.600-8.600-6.300-6 8.600-1z" fill="#f2b134"/><g fill="#d9502f"><circle cx="76" cy="48" r="5"/><circle cx="102" cy="74" r="5"/><circle cx="66" cy="102" r="5"/></g><g fill="#f2b134"><circle cx="96" cy="46" r="4"/><circle cx="74" cy="76" r="4"/><circle cx="98" cy="104" r="4"/></g></g>
+  <use href="#fir" transform="translate(230 0)"/>
+  {{template "agent"}}
+{{- else if eq . "ostern"}}
+  <circle cx="44" cy="30" r="16" fill="#f3d06b"/><g fill="#fff3dc" opacity=".85"><ellipse cx="120" cy="24" rx="24" ry="9"/><ellipse cx="136" cy="17" rx="14" ry="9"/><ellipse cx="326" cy="28" rx="24" ry="9"/><ellipse cx="312" cy="21" rx="14" ry="9"/></g>
+  <ellipse cx="82" cy="92" rx="24" ry="31" fill="#eb9a90"/><path d="M59 84q6-7 12 0t12 0 12 0 10 0M60 100q6-7 12 0t12 0 12 0 9 0" fill="none" stroke="#fff3dc" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="140" cy="98" rx="20" ry="26" fill="#7dbfa6"/><g fill="#fff3dc"><circle cx="132" cy="86" r="4"/><circle cx="148" cy="92" r="4"/><circle cx="134" cy="103" r="4"/><circle cx="150" cy="108" r="4"/></g>
+  <ellipse cx="262" cy="98" rx="20" ry="26" fill="#f3d06b"/><path d="M243 92h38M243 104h38" stroke="#e2673a" stroke-width="5"/>
+  <ellipse cx="320" cy="92" rx="24" ry="31" fill="#7fb0b8"/><g fill="#fff3dc"><path d="M320 76l4 8 8 1-6 6 2 9-8-4-8 4 2-9-6-6 8-1z"/></g>
+  <g fill="#fff3dc"><ellipse cx="186" cy="44" rx="10" ry="32" transform="rotate(-8 186 44)"/><ellipse cx="214" cy="44" rx="10" ry="32" transform="rotate(8 214 44)"/></g><g fill="#eb9a90"><ellipse cx="186" cy="48" rx="4.500" ry="22" transform="rotate(-8 186 48)"/><ellipse cx="214" cy="48" rx="4.500" ry="22" transform="rotate(8 214 48)"/></g>
+  <circle cx="200" cy="96" r="31" fill="#fff3dc"/>{{template "glasses"}}<path d="M196 110h8l-4 5z" fill="#eb9a90"/><path d="M200 115v5" stroke="#2a1214" stroke-width="2.500" stroke-linecap="round"/>
+  <path d="M0 130v-10l8-10 8 12 9-14 8 13 10-9 9 11 8-12 10 13 9-11 9 11 9-13 9 12 10-9 9 11 9-12 9 12 9-10 10 10 9-12 9 12 9-10 9 10 10-12 9 12 9-10 9 10 9-12 10 12 9-10 9 10 9-12 9 12 10-11 9 11 9-13 9 13 10-10 9 10 9-12 9 12 7-8v18z" fill="#7a9440" transform="scale(1.1 1)"/>
+{{- else if eq . "fruehling"}}
+  <circle cx="340" cy="34" r="20" fill="#f2c14e"/><g stroke="#f2c14e" stroke-width="5" stroke-linecap="round"><path d="M340 4v-6M362 12l5-5M370 34h8M362 56l5 5M318 12l-5-5M310 34h-8M318 56l-5 5"/></g>
+  <g fill="#fff3dc" opacity=".85"><ellipse cx="66" cy="28" rx="26" ry="9"/><ellipse cx="80" cy="20" rx="15" ry="10"/></g>
+  <g stroke="#a9bb5c" stroke-width="5" stroke-linecap="round" fill="none"><path d="M54 80v50M98 92v40M142 84v46M262 88v42M306 96v34M350 90v40"/><path d="M54 116q-12-4-14-18M98 118q12-4 14-16M142 116q-12-4-14-18M262 118q12-4 14-16M350 118q-12-4-14-16"/></g>
+  <path d="M38 56l8 9 8-12 8 12 8-9v14c0 20-32 20-32 0z" fill="#e57a78"/><path d="M126 58l8 9 8-12 8 12 8-9v14c0 20-32 20-32 0z" fill="#f2c14e"/><path d="M290 72l8 9 8-12 8 12 8-9v12c0 20-32 20-32 0z" fill="#e57a78"/>
+  <g fill="#fff"><circle cx="98" cy="77" r="8"/><circle cx="86" cy="86" r="8"/><circle cx="110" cy="86" r="8"/><circle cx="91" cy="99" r="8"/><circle cx="105" cy="99" r="8"/><circle cx="262" cy="73" r="8"/><circle cx="250" cy="82" r="8"/><circle cx="274" cy="82" r="8"/><circle cx="255" cy="95" r="8"/><circle cx="269" cy="95" r="8"/><circle cx="350" cy="77" r="7"/><circle cx="339" cy="85" r="7"/><circle cx="361" cy="85" r="7"/><circle cx="343" cy="96" r="7"/><circle cx="357" cy="96" r="7"/></g><g fill="#ffb42e"><circle cx="98" cy="89" r="7"/><circle cx="262" cy="85" r="7"/><circle cx="350" cy="88" r="6"/></g>
+  {{template "agent"}}
+{{- else if eq . "sommer"}}
+  <circle cx="62" cy="40" r="22" fill="#f5bd3f"/><g stroke="#f5bd3f" stroke-width="5" stroke-linecap="round"><path d="M62 8V1M85 17l5-5M94 40h8M85 63l5 5M39 17l-5-5M30 40h-8M39 63l-5 5"/></g>
+  <path d="M0 96q20-12 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0v40H0z" fill="#3f93a3"/><path d="M0 108q20-10 40 0t40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0 40 0" fill="none" stroke="#cfe3d4" stroke-width="4"/>
+  <path d="M0 130q100-26 200-14t200-4v20H0z" fill="#e9c583"/>
+  <path d="M318 40l12 90" stroke="#fff3dc" stroke-width="6" stroke-linecap="round"/><path d="M258 58c4-36 36-50 60-46s46 18 50 32z" fill="#d9502f"/><path d="M286 54c2-24 16-38 32-42 2 12 4 26 4 37z" fill="#fff3dc"/><path d="M344 47c-4-18-12-30-26-35 22 2 44 16 50 32z" fill="#f5bd3f"/>
+  <g transform="rotate(-10 128 88)"><rect x="124" y="106" width="8" height="24" rx="4" fill="#e3b277"/><rect x="112" y="60" width="32" height="50" rx="15" fill="#e57a78"/><path d="M112 84h32v11c0 20-32 20-32 0z" fill="#f5bd3f"/><path d="M120 72v8" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/></g>
+  {{template "agent"}}
+{{- else}}
+  <path d="M106 130L34 6h36zM294 130L366 6h-36zM150 130L128 6h30zM250 130L272 6h-30z" fill="#fff3dc" opacity=".16"/>
+  <path d="M20 14h360" stroke="#2a130b" stroke-width="9" stroke-linecap="round"/><path d="M24 14l12 116M376 14l-12 116" stroke="#2a130b" stroke-width="8"/>
+  <g><circle cx="52" cy="20" r="8" fill="#f29f3d"/><circle cx="143" cy="20" r="8" fill="#e06a5a"/><circle cx="257" cy="20" r="8" fill="#7dbfa6"/><circle cx="348" cy="20" r="8" fill="#f29f3d"/></g>
+  <g fill="#2a130b"><rect x="50" y="62" width="44" height="72" rx="7"/><rect x="306" y="62" width="44" height="72" rx="7"/></g><g fill="#d9822b"><circle cx="72" cy="80" r="11"/><circle cx="72" cy="110" r="15"/><circle cx="328" cy="80" r="11"/><circle cx="328" cy="110" r="15"/></g><g fill="#2a130b"><circle cx="72" cy="80" r="4"/><circle cx="72" cy="110" r="6"/><circle cx="328" cy="80" r="4"/><circle cx="328" cy="110" r="6"/></g>
+  <g fill="#f2b134"><path d="M118 58v24a7 6 0 1 1-4-5V52l20-5v24a7 6 0 1 1-4-5V55z"/><path d="M276 50v24a7 6 0 1 1-4-5V44z"/></g>
+  {{template "agent"}}
+{{- end}}
+</svg>{{end}}
+
+{{define "glasses"}}<g fill="#2a1214"><path d="M172 84h56v5h-56z"/><rect x="174" y="84" width="23" height="17" rx="7"/><rect x="203" y="84" width="23" height="17" rx="7"/></g><path d="M180 89l5 0M209 89l5 0" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>{{end}}
+
+{{define "agent"}}<g><path d="M152 134c2-20 20-24 48-24s46 4 48 24z" fill="#2a1f2b"/><path d="M186 111l14 20 14-20z" fill="#fff3dc"/><circle cx="200" cy="90" r="25" fill="#f3c69a"/>{{template "glasses"}}<path d="M192 108q8 5 16 0" fill="none" stroke="#2a1214" stroke-width="3" stroke-linecap="round"/><path d="M174 70c0-30 6-38 14-38 6 0 8 4 12 4s6-4 12-4c8 0 14 8 14 38z" fill="#4a3a4c"/><path d="M174 62h52v9h-52z" fill="#f2b134"/><ellipse cx="200" cy="72" rx="44" ry="7" fill="#2a1f2b"/></g>{{end}}
+
+{{define "defs"}}<svg class="defs" aria-hidden="true"><pattern id="air" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><path class="air-gap" d="M0 0h24v24H0z"/><path class="air" d="M0 0h12v24H0z"/></pattern></svg>{{end}}

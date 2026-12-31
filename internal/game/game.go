@@ -23,11 +23,12 @@ import (
 
 // Grenzen einer Runde.
 const (
-	MinPlayers   = 2
 	MaxPlayers   = 12
 	MaxNameLen   = 24
-	MaxRevealIn  = 48 * time.Hour
-	Retention    = 24 * time.Hour
+	MaxRevealIn  = 7 * 24 * time.Hour // Auflösung, gerechnet ab Erstellen oder Start
+	Validity     = 7 * 24 * time.Hour // so lange gelten Link und Spielkarte mindestens
+	Retention    = 24 * time.Hour     // nach der Auflösung
+	MaxLife      = Validity + MaxRevealIn + Retention
 	MinToStart   = 2
 	maxDevices   = 10
 	freeAttempts = 3
@@ -60,11 +61,12 @@ func rule(code, text string) error { return &RuleError{Code: code, Text: text} }
 
 // Regelverstöße.
 var (
-	ErrPlayerCount  = rule("player_count", fmt.Sprintf("Es müssen %d bis %d Personen sein.", MinPlayers, MaxPlayers))
+	ErrPlayerCount  = rule("player_count", fmt.Sprintf("Es können höchstens %d Personen mitspielen.", MaxPlayers))
 	ErrNameLength   = rule("name_length", fmt.Sprintf("Ein Name hat 1 bis %d Zeichen.", MaxNameLen))
 	ErrNameInvalid  = rule("name_invalid", "Ein Name enthält unsichtbare Zeichen, die hier nicht gehen.")
 	ErrNameTwice    = rule("name_twice", "Jeder Name darf nur einmal vorkommen.")
-	ErrRevealTime   = rule("reveal_time", "Die Auflösung muss in der Zukunft liegen, höchstens 48 Stunden entfernt.")
+	ErrRevealTime   = rule("reveal_time", "Die Auflösung muss in der Zukunft liegen, höchstens 7 Tage entfernt.")
+	ErrFull         = rule("full", "Die Runde ist voll.")
 	ErrNoPlayer     = rule("no_player", "Diese Person gibt es hier nicht.")
 	ErrTaken        = rule("taken", "Der Name ist schon vergeben.")
 	ErrNotTaken     = rule("not_taken", "Der Name ist noch frei. Du kannst ihn einfach wählen.")
@@ -73,7 +75,7 @@ var (
 	ErrStarted      = rule("started", "Das Spiel läuft schon.")
 	ErrTooFew       = rule("too_few", "Es müssen mindestens zwei Namen vergeben sein.")
 	ErrMissions     = rule("too_few_missions", "Für so viele Personen reicht die Missionsliste nicht.")
-	ErrTooLate      = rule("too_late", "Die Uhrzeit der Auflösung ist schon vorbei. Erstellt ein neues Spiel.")
+	ErrTooLate      = rule("too_late", "Die Uhrzeit der Auflösung ist schon vorbei. Wählt eine neue.")
 	ErrTooEarly     = rule("too_early", "Die Auflösung ist noch gesperrt.")
 	ErrNotRevealed  = rule("not_revealed", "Erst aufdecken.")
 	ErrNoMission    = rule("no_mission", "Diese Mission gibt es nicht.")
@@ -83,6 +85,8 @@ var (
 
 // Player ist eine Person in der Runde.
 type Player struct {
+	ID       int                `json:"id"`               // bleibt gleich, auch wenn andere Personen wegfallen
+	Joined   bool               `json:"joined,omitempty"` // hat sich selbst eingetragen
 	Name     string             `json:"name"`
 	Number   string             `json:"number,omitempty"`   // Sicherheitszahl, leer solange der Name frei ist
 	Tokens   []string           `json:"tokens,omitempty"`   // SHA-256 der Sitzungen, älteste zuerst
@@ -107,7 +111,8 @@ type Game struct {
 	StartedAt time.Time        `json:"startedAt,omitzero"`
 	Options   missions.Options `json:"options"`
 	Players   []Player         `json:"players"`
-	Winners   [3]int           `json:"winners"` // Index der Person je Preis, -1 ohne Ergebnis
+	NextID    int              `json:"nextId"`
+	Winners   [3]int           `json:"winners"` // Person je Preis, -1 ohne Ergebnis
 }
 
 // NewID erzeugt eine Spiel-ID. Kleinbuchstaben und Ziffern überstehen jeden Messenger.
@@ -125,26 +130,36 @@ func ValidID(id string) bool {
 }
 
 // New prüft die Eingaben und legt eine Runde in der Lobby an.
-// year ist das Jahr der Erstellung in der Zeitzone der Runde.
+// Ohne Namen tragen sich die Personen später selbst ein.
 func New(names []string, revealAt, now time.Time, o missions.Options) (*Game, error) {
 	g := &Game{ID: NewID(), Rev: 1, CreatedAt: now, RevealAt: revealAt, Options: o, Winners: [3]int{-1, -1, -1}}
 	for _, n := range names {
-		n = strings.Join(strings.Fields(n), " ")
-		if err := checkName(n); err != nil {
+		if err := g.add(Player{Name: n}); err != nil {
 			return nil, err
 		}
-		if slices.ContainsFunc(g.Players, func(p Player) bool { return strings.EqualFold(p.Name, n) }) {
-			return nil, ErrNameTwice
-		}
-		g.Players = append(g.Players, Player{Name: n})
 	}
-	if len(g.Players) < MinPlayers || len(g.Players) > MaxPlayers {
+	if len(g.Players) > MaxPlayers {
 		return nil, ErrPlayerCount
 	}
 	if !revealAt.After(now) || revealAt.Sub(now) > MaxRevealIn {
 		return nil, ErrRevealTime
 	}
 	return g, nil
+}
+
+// add prüft den Namen und hängt die Person an.
+func (g *Game) add(p Player) error {
+	p.Name = strings.Join(strings.Fields(p.Name), " ")
+	if err := checkName(p.Name); err != nil {
+		return err
+	}
+	if slices.ContainsFunc(g.Players, func(o Player) bool { return strings.EqualFold(o.Name, p.Name) }) {
+		return ErrNameTwice
+	}
+	p.ID = g.NextID
+	g.NextID++
+	g.Players = append(g.Players, p)
+	return nil
 }
 
 func checkName(n string) error {
@@ -182,10 +197,11 @@ func (g *Game) Phase(now time.Time) Phase {
 
 // ExpiresAt ist der Zeitpunkt der Löschung.
 func (g *Game) ExpiresAt() time.Time {
-	if g.StartedAt.IsZero() {
-		return g.CreatedAt.Add(Retention)
+	week, after := g.CreatedAt.Add(Validity), g.RevealAt.Add(Retention)
+	if after.After(week) {
+		return after
 	}
-	return g.RevealAt.Add(Retention)
+	return week
 }
 
 // Expired meldet, ob die Runde gelöscht werden darf.
@@ -194,13 +210,13 @@ func (g *Game) Expired(now time.Time) bool { return !now.Before(g.ExpiresAt()) }
 // Check prüft einen geladenen Stand auf innere Widersprüche.
 func (g *Game) Check() error {
 	switch {
-	case len(g.Players) < MinPlayers || len(g.Players) > MaxPlayers:
+	case len(g.Players) > MaxPlayers:
 		return errors.New("game: ungültige Personenzahl")
-	case g.CreatedAt.IsZero() || g.RevealAt.IsZero() || g.RevealAt.Sub(g.CreatedAt) > MaxRevealIn:
+	case g.CreatedAt.IsZero() || g.RevealAt.IsZero() || g.RevealAt.Sub(g.CreatedAt) > Validity+MaxRevealIn:
 		return errors.New("game: ungültige Zeiten")
 	}
 	for _, w := range g.Winners {
-		if w < -1 || w >= len(g.Players) {
+		if _, err := g.player(w); w != -1 && err != nil {
 			return errors.New("game: ungültiger Preis")
 		}
 	}
@@ -231,17 +247,25 @@ func (g *Game) PlayerByToken(token string) int {
 	h := hash(token)
 	for i := range g.Players {
 		if slices.Contains(g.Players[i].Tokens, h) {
-			return i
+			return g.Players[i].ID
 		}
 	}
 	return -1
 }
 
-func (g *Game) player(i int) (*Player, error) {
-	if i < 0 || i >= len(g.Players) {
-		return nil, ErrNoPlayer
+func (g *Game) player(id int) (*Player, error) {
+	for i := range g.Players {
+		if g.Players[i].ID == id {
+			return &g.Players[i], nil
+		}
 	}
-	return &g.Players[i], nil
+	return nil, ErrNoPlayer
+}
+
+// Player liefert die Person mit dieser ID oder nil.
+func (g *Game) Player(id int) *Player {
+	p, _ := g.player(id)
+	return p
 }
 
 // Claim vergibt einen freien Namen und liefert ein neues Sitzungstoken.
@@ -261,6 +285,11 @@ func (g *Game) Claim(i int, session, key string) (token string, err error) {
 		}
 		return g.addSession(p), nil
 	}
+	return g.occupy(p, key)
+}
+
+// occupy vergibt Sicherheitszahl und erste Sitzung.
+func (g *Game) occupy(p *Player, key string) (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(100))
 	if err != nil {
 		return "", fmt.Errorf("game: Zufallszahl: %w", err)
@@ -270,6 +299,35 @@ func (g *Game) Claim(i int, session, key string) (token string, err error) {
 		p.ClaimKey = hash(key)
 	}
 	return g.addSession(p), nil
+}
+
+// Join trägt in der Lobby eine neue Person ein und meldet sie an. limit ist die
+// größte Runde, für die die Missionen reichen.
+func (g *Game) Join(name, session, key string, limit int) (id int, token string, err error) {
+	// Zuerst die Wiederholung: Das Cookie kann schon angekommen sein, die Zahl nicht.
+	if key != "" {
+		h := hash(key)
+		for i := range g.Players {
+			if p := &g.Players[i]; p.Joined && subtle.ConstantTimeCompare([]byte(h), []byte(p.ClaimKey)) == 1 {
+				return p.ID, g.addSession(p), nil
+			}
+		}
+	}
+	if g.PlayerByToken(session) >= 0 {
+		return -1, "", ErrOtherPlayer
+	}
+	if !g.StartedAt.IsZero() {
+		return -1, "", ErrStarted
+	}
+	if len(g.Players) >= min(limit, MaxPlayers) {
+		return -1, "", ErrFull
+	}
+	if err := g.add(Player{Name: name, Joined: true}); err != nil {
+		return -1, "", err
+	}
+	p := &g.Players[len(g.Players)-1]
+	token, err = g.occupy(p, key)
+	return p.ID, token, err
 }
 
 // LoginResult beschreibt den Ausgang einer Anmeldung mit Sicherheitszahl.
@@ -330,7 +388,8 @@ func hash(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// Release gibt den Namen der Person i wieder frei. Alle Sitzungen und die Zahl verfallen.
+// Release gibt den Namen der Person i wieder frei. Alle Sitzungen und die Zahl
+// verfallen. Wer sich selbst eingetragen hat, verschwindet ganz von der Liste.
 func (g *Game) Release(i int) error {
 	p, err := g.player(i)
 	if err != nil {
@@ -339,7 +398,11 @@ func (g *Game) Release(i int) error {
 	if !g.StartedAt.IsZero() {
 		return ErrStarted
 	}
-	*p = Player{Name: p.Name}
+	if p.Joined {
+		g.Players = slices.DeleteFunc(g.Players, func(o Player) bool { return o.ID == i })
+	} else {
+		*p = Player{ID: p.ID, Name: p.Name}
+	}
 	g.Rev++
 	return nil
 }
@@ -350,15 +413,21 @@ type Drawer interface {
 }
 
 // Start lost einmalig für alle Namen aus. Jeder weitere Aufruf ändert nichts.
-func (g *Game) Start(d Drawer, now time.Time) error {
+// revealAt setzt die Uhrzeit der Auflösung neu, leer bleibt die geplante.
+func (g *Game) Start(d Drawer, revealAt, now time.Time) error {
 	if !g.StartedAt.IsZero() {
 		return nil
 	}
 	if g.ClaimedCount() < MinToStart {
 		return ErrTooFew
 	}
-	if !now.Before(g.RevealAt) {
-		return ErrTooLate
+	if revealAt.IsZero() {
+		revealAt = g.RevealAt
+		if !now.Before(revealAt) {
+			return ErrTooLate
+		}
+	} else if !revealAt.After(now) || revealAt.Sub(now) > MaxRevealIn {
+		return ErrRevealTime
 	}
 	drawn, err := d.Draw(len(g.Players), g.Options)
 	if errors.Is(err, missions.ErrTooFew) {
@@ -370,7 +439,7 @@ func (g *Game) Start(d Drawer, now time.Time) error {
 	for i := range g.Players {
 		g.Players[i].Missions = drawn[i][:]
 	}
-	g.StartedAt = now
+	g.StartedAt, g.RevealAt = now, revealAt
 	g.Rev++
 	return nil
 }

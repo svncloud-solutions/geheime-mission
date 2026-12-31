@@ -1,4 +1,7 @@
-<!DOCTYPE html>
+{{define "name-row"}}<div class="name-row">
+  <input class="field" type="text" name="name" value="{{.}}" maxlength="24" aria-label="Name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
+  <button type="button" class="remove" aria-label="Zeile entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+</div>{{end}}<!DOCTYPE html>
 <html lang="de">
 <head>
 <title>Geheime Mission</title>
@@ -10,41 +13,43 @@
 <meta property="og:image" content="{{public (asset "og.png")}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-{{template "head"}}
+{{template "head" .Theme}}
 </head>
-<body data-page="new">
+<body data-page="new" data-theme="{{.Theme}}">
 <div class="col">
 <main id="home">
   <header>
     <h1>Geheime Mission</h1>
-    <p class="lead">Zwei geheime Missionen pro Person, ein ganzer Abend. Wer spielt mit?</p>
+    <p class="lead">Zwei geheime Missionen pro Person, ein ganzer Abend. Bereite dein Spiel vor.</p>
   </header>
-  <div class="grill plain">{{template "grill" true}}</div>
+  <div class="sky">{{range .Themes}}{{template "scene" .Key}}{{end}}</div>
   <form id="new" method="post" action="/games" autocomplete="off">
-    {{with .Error}}<p class="err" role="alert">{{.}}</p>{{end}}
+    {{with .Error}}<p class="alert" role="alert">{{.}}</p>{{end}}
     <fieldset>
-      <legend>Namen, 2 bis {{.MaxPlayers}} Personen</legend>
-      <div id="names" data-max="{{.MaxPlayers}}">
-        {{range .Names}}<div class="name-row">
-          <input class="field" type="text" name="name" value="{{.}}" maxlength="{{$.MaxNameLen}}" aria-label="Name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
-          <button type="button" class="remove" aria-label="Zeile entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-        </div>{{end}}
+      <legend>Thema</legend>
+      <div class="themes">
+        {{range .Themes}}<label class="theme" data-theme="{{.Key}}"><input type="radio" name="thema" value="{{.Key}}" data-color="{{.Color}}"{{if eq .Key $.Theme}} checked{{end}}><span>{{.Label}}</span></label>
+        {{end}}
       </div>
-      <button type="button" class="alt" id="add">Weitere Person</button>
     </fieldset>
     <div>
       <label class="label" for="reveal">Auflösung</label>
       <input class="field" id="reveal" type="datetime-local" name="reveal" value="{{.RevealAt}}" min="{{.Min}}" max="{{.Max}}" required enterkeyhint="done">
-      <p class="fine">Höchstens 48 Stunden im Voraus, deutsche Zeit.</p>
+      <p class="fine">Bis zu 7 Tage im Voraus, deutsche Zeit. Beim Start könnt ihr die Uhrzeit noch ändern.</p>
     </div>
-    <div class="switches">
-      <label class="switch"><span>Es ist Silvester</span><input type="checkbox" role="switch" name="silvester" value="1"{{if .Silvester}} checked{{end}}></label>
-      <label class="switch"><span>Wir essen zusammen</span><input type="checkbox" role="switch" name="essen" value="1"{{if .Essen}} checked{{end}}></label>
-    </div>
+    <label class="switch"><span>Wir essen zusammen</span><input type="checkbox" role="switch" name="essen" value="1"{{if .Essen}} checked{{end}}></label>
+    <details id="names-box"{{if .Names}} open{{end}}>
+      <summary>Namen schon eintragen</summary>
+      <p class="fine">Muss nicht sein. Ohne Liste trägt sich jede Person selbst ein. Es passen 2 bis {{.MaxPlayers}} Leute in eine Runde.</p>
+      <div id="names" data-max="{{.MaxPlayers}}">
+        {{range .Names}}{{template "name-row" .}}{{else}}{{template "name-row" ""}}{{template "name-row" ""}}{{template "name-row" ""}}{{end}}
+      </div>
+      <button type="button" class="alt" id="add">Weitere Person</button>
+    </details>
     <div class="dock"><button class="go" id="create">Spiel erstellen</button></div>
   </form>
 </main>
-{{template "rules" .When}}
+{{template "rules"}}
 </div>
 </body>
 </html>

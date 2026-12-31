@@ -1,7 +1,7 @@
 {{define "head"}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta name="theme-color" content="#8f1a20">
+<meta name="theme-color" content="{{color .}}">
 <meta name="format-detection" content="telephone=no">
 <link rel="preload" href="/static/fonts/lilita-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -9,27 +9,6 @@
 <link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{{asset "icon-180.png"}}">
 <script type="module" src="{{asset "app.js"}}"></script>
-{{end}}
-
-{{define "grill"}}
-<svg class="top" viewBox="0 0 400 118" aria-hidden="true">
-  {{if .}}<g class="fireworks" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#ffcb3d" transform="translate(122 22)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#fff3dc" transform="translate(203 17) scale(.75)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#ff8a5c" transform="translate(284 23)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/></g>{{end}}
-  <rect x="34" y="46" width="332" height="80" rx="20" fill="#211a1c"/>
-  <rect x="46" y="54" width="308" height="50" rx="14" fill="#4a3f42"/>
-  <g fill="#3a3033"><rect x="56" y="64" width="288" height="4" rx="2"/><rect x="56" y="77" width="288" height="4" rx="2"/><rect x="56" y="90" width="288" height="4" rx="2"/></g>
-  <ellipse cx="100" cy="84" rx="31" ry="17" fill="#2d2427"/><ellipse cx="98" cy="74" rx="31" ry="20" fill="#d9a04a"/><path d="M69 80a31 20 0 0 0 58 0c-14 9-44 9-58 0z" fill="#b57a2c"/><g fill="#8f5c1e"><circle cx="88" cy="68" r="2"/><circle cx="107" cy="72" r="2"/><circle cx="98" cy="62" r="1.6"/></g><path d="M80 64q9-8 22-7" stroke="#f3c98a" stroke-width="4" stroke-linecap="round" fill="none"/>
-  <path d="M172 86c-15-2-17-26-1-29 5-8 16-6 18 1 13-3 20 12 11 20-3 12-19 15-28 8z" fill="#2d2427" transform="translate(3 6)"/><path d="M172 84c-15-2-17-26-1-29 5-8 16-6 18 1 13-3 20 12 11 20-3 12-19 15-28 8zM177 76c6 4 14 2 15-5 4-5 0-9-6-7-3-3-8-2-10 1-7 2-6 9 1 11z" fill="#e23b2e" fill-rule="evenodd"/><path d="M165 63q3-6 9-5" stroke="#ff9a8a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-  <path d="M232 74c0-14 11-20 23-20s23 6 23 20c0 5-9 6-14 5l1 12c0 5-20 5-20 0l1-12c-5 1-14 0-14-5z" fill="#2d2427" transform="translate(3 5)"/><path d="M232 72c0-14 11-20 23-20s23 6 23 20c0 5-9 6-14 5l1 12c0 5-20 5-20 0l1-12c-5 1-14 0-14-5z" fill="#f3e2c4"/><path d="M239 71c2-9 9-11 16-11s14 2 16 11c-5 2-9 1-11 0l1 16h-12l1-16c-2 1-6 2-11 0z" fill="#d9bd92"/>
-  <ellipse cx="318" cy="86" rx="23" ry="9" fill="#2d2427"/><path d="M296 82c-3-9 3-15 11-15l22-2c9 0 14 6 12 13-2 6-8 7-14 7l-20 2c-5 0-10-1-11-5z" fill="#6f9a35"/><g fill="#4d7422"><circle cx="307" cy="78" r="2.4"/><circle cx="318" cy="74" r="2.4"/><circle cx="329" cy="78" r="2.4"/></g><path d="M303 71q10-4 22-3" stroke="#a9cc68" stroke-width="3.5" stroke-linecap="round" fill="none"/>
-</svg>
-{{end}}
-
-{{define "pan-art"}}
-<svg class="defs" aria-hidden="true"><defs>
-  <g id="pan-iron"><rect x="-6" y="56" width="56" height="28" rx="12" fill="#c98a4b"/><rect x="-6" y="70" width="56" height="14" rx="7" fill="#9c6330"/><rect x="38" y="6" width="158" height="130" rx="22" fill="#171214"/><rect x="38" y="4" width="158" height="124" rx="22" fill="#5b4d51"/><rect x="48" y="14" width="138" height="104" rx="15" fill="#3a3033"/></g>
-  <g id="pan-cheese"><path d="M56 34c2-14 20-12 34-14 18-3 34 3 52 0 18-2 36 0 37 16 2 14-3 22 0 36 3 16 2 34-14 38-14 4-24-2-40 2-18 4-32-1-46 0-16 1-25-8-23-24 1-12 3-18 1-30-1-9-2-16-1-24z" fill="#e59a1c"/><path d="M60 34c3-11 18-9 31-11 17-2 33 3 50 1 16-2 33-1 34 13 1 13-4 21-1 34 3 14 1 29-12 33-13 3-23-3-38 1-17 4-31 0-44 0-14 1-22-7-20-20 2-12 3-17 1-29-1-8-2-14-1-22z" fill="#ffcb3d"/><g fill="#ffe28a"><circle cx="78" cy="38" r="6"/><circle cx="160" cy="92" r="7"/><circle cx="150" cy="34" r="4"/><circle cx="76" cy="96" r="4"/></g></g>
-  <g id="pan-slip"><path d="M150 2l34 7-7 30-34-7z" fill="#fff3dc"/><path d="M157 12l19 4M155 19l19 4M153 26l12 2.500" stroke="#8f1a20" stroke-width="2.500" stroke-linecap="round"/></g>
-</defs></svg>
 {{end}}
 
 {{define "rules"}}
@@ -40,9 +19,9 @@
     <dt>Etwa einmal pro Stunde</dt><dd>Beides über den ganzen Abend verteilt immer wieder einbauen.</dd>
     <dt>Ziel: nicht auffliegen</dt><dd>Die anderen versuchen herauszufinden, was deine Missionen sind. Auf Nachfrage tust du, als wäre alles ganz normal.</dd>
     <dt>Verdacht? Laut sagen</dt><dd>Wer die Mission richtig errät, hat dich, und du musst es zugeben. Damit ist sie raus, die andere läuft weiter.</dd>
-    <dt>Auflösen {{.}}</dt><dd>Der Rest wird geraten und aufgedeckt. Danach gibt es Preise, zum Beispiel für den besten Fail.</dd>
+    <dt>Am Ende auflösen</dt><dd>Zur vereinbarten Uhrzeit wird der Rest geraten und aufgedeckt. Danach gibt es Preise, zum Beispiel für den besten Fail.</dd>
     <dt>Anderes Handy?</dt><dd>Mit deiner Sicherheitszahl öffnest du deinen Namen überall wieder. Deine Missionen bleiben gleich.</dd>
   </dl>
-  <p class="fine">Das Spiel löscht sich 24 Stunden nach der Auflösung von selbst.</p>
+  <p class="fine">Der Link gilt eine Woche. Danach löscht sich das Spiel von selbst, frühestens 24 Stunden nach der Auflösung.</p>
 </section>
 {{end}}

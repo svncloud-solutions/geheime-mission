@@ -84,7 +84,7 @@ func Open(dir string, max int, now func() time.Time, log *slog.Logger) (*File, e
 
 // dropOld entfernt defekte Dateien, die älter sind, als ein Spiel leben kann.
 func (f *File) dropOld(path string, d fs.DirEntry) {
-	if info, err := d.Info(); err == nil && f.now().Sub(info.ModTime()) > game.MaxRevealIn+game.Retention {
+	if info, err := d.Info(); err == nil && f.now().Sub(info.ModTime()) > game.MaxLife {
 		_ = os.Remove(path)
 	}
 }
