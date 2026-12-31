@@ -23,7 +23,7 @@ import (
 
 // Grenzen einer Runde.
 const (
-	MinPlayers   = 3
+	MinPlayers   = 2
 	MaxPlayers   = 12
 	MaxNameLen   = 24
 	MaxRevealIn  = 48 * time.Hour
@@ -72,6 +72,7 @@ var (
 	ErrNotLoggedIn  = rule("not_logged_in", "Wähl zuerst deinen Namen.")
 	ErrStarted      = rule("started", "Das Spiel läuft schon.")
 	ErrTooFew       = rule("too_few", "Es müssen mindestens zwei Namen vergeben sein.")
+	ErrMissions     = rule("too_few_missions", "Für so viele Personen reicht die Missionsliste nicht.")
 	ErrTooLate      = rule("too_late", "Die Uhrzeit der Auflösung ist schon vorbei. Erstellt ein neues Spiel.")
 	ErrTooEarly     = rule("too_early", "Die Auflösung ist noch gesperrt.")
 	ErrNotRevealed  = rule("not_revealed", "Erst aufdecken.")
@@ -360,6 +361,9 @@ func (g *Game) Start(d Drawer, now time.Time) error {
 		return ErrTooLate
 	}
 	drawn, err := d.Draw(len(g.Players), g.Options)
+	if errors.Is(err, missions.ErrTooFew) {
+		return ErrMissions // die Liste wurde seit dem Erstellen gekürzt
+	}
 	if err != nil {
 		return err
 	}

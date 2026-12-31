@@ -58,7 +58,8 @@ func TestNewValidation(t *testing.T) {
 	}{
 		{"gültig", ok, time.Hour, nil},
 		{"zwölf", many(12), 48 * time.Hour, nil},
-		{"zu wenige", ok[:2], time.Hour, ErrPlayerCount},
+		{"zu zweit", ok[:2], time.Hour, nil},
+		{"zu wenige", ok[:1], time.Hour, ErrPlayerCount},
 		{"zu viele", many(13), time.Hour, ErrPlayerCount},
 		{"leer", []string{"A", "B", " "}, time.Hour, ErrNameLength},
 		{"24 Zeichen", []string{"A", "B", strings.Repeat("ü", 24)}, time.Hour, nil},
@@ -248,23 +249,32 @@ func TestStart(t *testing.T) {
 			t.Fatalf("%s hat %d Missionen", p.Name, len(p.Missions))
 		}
 		for _, m := range p.Missions {
-			if seen[m.ID] {
-				t.Errorf("%s doppelt", m.ID)
+			if seen[m.Text] {
+				t.Errorf("%s doppelt", m.Text)
 			}
-			seen[m.ID] = true
+			seen[m.Text] = true
 		}
 	}
 	before := g.Clone()
 	if err := g.Start(l, t0.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	if g.Rev != before.Rev || g.Players[0].Missions[0].ID != before.Players[0].Missions[0].ID {
+	if g.Rev != before.Rev || g.Players[0].Missions[0].Text != before.Players[0].Missions[0].Text {
 		t.Error("zweiter Start hat neu gelost")
 	}
 	// Nachzügler
 	claim(t, g, 2)
 	if len(g.Players[2].Missions) != 2 {
 		t.Error("Nachzügler ohne Missionen")
+	}
+}
+
+func TestStartWithShortList(t *testing.T) {
+	g := newGame(t, "A", "B", "C", "D", "E", "F", "G")
+	claim(t, g, 0)
+	claim(t, g, 1)
+	if err := g.Start(list(t), t0); !errors.Is(err, ErrMissions) || !g.StartedAt.IsZero() {
+		t.Errorf("7 Personen mit der Beispielliste: %v", err)
 	}
 }
 

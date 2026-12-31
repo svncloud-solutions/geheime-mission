@@ -19,11 +19,11 @@
     <h1>Geheime Mission</h1>
     <p class="lead">Zwei geheime Missionen pro Person, ein ganzer Abend. Wer spielt mit?</p>
   </header>
-  <div class="grill plain">{{template "grill" .Silvester}}</div>
+  <div class="grill plain">{{template "grill" true}}</div>
   <form id="new" method="post" action="/games" autocomplete="off">
     {{with .Error}}<p class="err" role="alert">{{.}}</p>{{end}}
     <fieldset>
-      <legend>Namen</legend>
+      <legend>Namen, 2 bis {{.MaxPlayers}} Personen</legend>
       <div id="names" data-max="{{.MaxPlayers}}">
         {{range .Names}}<div class="name-row">
           <input class="field" type="text" name="name" value="{{.}}" maxlength="{{$.MaxNameLen}}" aria-label="Name" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">

@@ -1,0 +1,120 @@
+{
+ "saetze": [
+  {
+   "text": "„Testmission Satz 1“",
+   "hinweis": "Hinweis zu Satz 1."
+  },
+  {
+   "text": "„Testmission Satz 2“",
+   "hinweis": "Hinweis zu Satz 2."
+  },
+  {
+   "text": "„Testmission Satz 3“",
+   "hinweis": "Hinweis zu Satz 3."
+  },
+  {
+   "text": "„Testmission Satz 4“",
+   "hinweis": "Hinweis zu Satz 4."
+  },
+  {
+   "text": "„Testmission Satz 5“",
+   "hinweis": "Hinweis zu Satz 5."
+  },
+  {
+   "text": "„Testmission Satz 6“",
+   "hinweis": "Hinweis zu Satz 6."
+  },
+  {
+   "text": "„Testmission Satz 7“",
+   "hinweis": "Hinweis zu Satz 7."
+  },
+  {
+   "text": "„Testmission Satz 8“",
+   "hinweis": "Hinweis zu Satz 8."
+  },
+  {
+   "text": "„Testmission Satz 9“",
+   "hinweis": "Hinweis zu Satz 9."
+  },
+  {
+   "text": "„Testmission Satz 10“",
+   "hinweis": "Hinweis zu Satz 10."
+  },
+  {
+   "text": "„Testmission Satz 11“",
+   "hinweis": "Hinweis zu Satz 11."
+  },
+  {
+   "text": "„Testmission Satz 12“",
+   "hinweis": "Hinweis zu Satz 12."
+  },
+  {
+   "text": "„Testmission Satz 13“",
+   "hinweis": "Hinweis zu Satz 13."
+  },
+  {
+   "text": "„Testmission Satz 14“",
+   "hinweis": "Hinweis zu Satz 14."
+  }
+ ],
+ "reaktionen": [
+  {
+   "text": "„Testmission Reaktion 1“",
+   "hinweis": "Hinweis zu Reaktion 1."
+  },
+  {
+   "text": "„Testmission Reaktion 2“",
+   "hinweis": "Hinweis zu Reaktion 2."
+  },
+  {
+   "text": "„Testmission Reaktion 3“",
+   "hinweis": "Hinweis zu Reaktion 3."
+  },
+  {
+   "text": "„Testmission Reaktion 4“",
+   "hinweis": "Hinweis zu Reaktion 4."
+  },
+  {
+   "text": "„Testmission Reaktion 5“",
+   "hinweis": "Hinweis zu Reaktion 5."
+  },
+  {
+   "text": "„Testmission Reaktion 6“",
+   "hinweis": "Hinweis zu Reaktion 6."
+  },
+  {
+   "text": "„Testmission Reaktion 7“",
+   "hinweis": "Hinweis zu Reaktion 7."
+  }
+ ],
+ "aufgaben": [
+  {
+   "text": "„Testmission Aufgabe 1“",
+   "hinweis": "Hinweis zu Aufgabe 1."
+  },
+  {
+   "text": "„Testmission Aufgabe 2“",
+   "hinweis": "Hinweis zu Aufgabe 2."
+  },
+  {
+   "text": "„Testmission Aufgabe 3“",
+   "hinweis": "Hinweis zu Aufgabe 3."
+  },
+  {
+   "text": "„Testmission Aufgabe 4“",
+   "hinweis": "Hinweis zu Aufgabe 4."
+  },
+  {
+   "text": "„Testmission Aufgabe 5“",
+   "hinweis": "Hinweis zu Aufgabe 5."
+  },
+  {
+   "text": "„Testmission Aufgabe 6“",
+   "hinweis": "Hinweis zu Aufgabe 6."
+  },
+  {
+   "text": "„Testmission Aufgabe 7“",
+   "hinweis": "Hinweis zu Aufgabe 7."
+  }
+ ]
+}

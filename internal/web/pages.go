@@ -77,15 +77,18 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusUnprocessableEntity, "Gib Tag und Uhrzeit der Auflösung an.")
 		return
 	}
-	g, err := game.New(names, revealAt, now, missions.Options{
-		Silvester: v.Silvester, Essen: v.Essen, Year: now.In(s.Location).Year(),
-	})
+	opts := missions.Options{Silvester: v.Silvester, Essen: v.Essen, Year: now.In(s.Location).Year()}
+	g, err := game.New(names, revealAt, now, opts)
 	if err != nil {
 		var re *game.RuleError
 		if !errors.As(err, &re) {
 			re = &game.RuleError{Text: "Das hat nicht geklappt. Versuch es nochmal."}
 		}
 		fail(http.StatusUnprocessableEntity, re.Text)
+		return
+	}
+	if n := s.Missions.Capacity(opts); len(names) > n {
+		fail(http.StatusUnprocessableEntity, fmt.Sprintf("Mit diesen Schaltern reicht die Missionsliste nur für %d Personen.", n))
 		return
 	}
 	if !s.limiter.allow(clientKey(r, s.TrustProxy), now) {

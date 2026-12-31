@@ -17,6 +17,7 @@ import (
 	"time"
 	_ "time/tzdata" // das Laufzeit-Image hat keine Zeitzonen
 
+	"github.com/svncloud-solutions/geheime-mission/internal/game"
 	"github.com/svncloud-solutions/geheime-mission/internal/missions"
 	"github.com/svncloud-solutions/geheime-mission/internal/store"
 	"github.com/svncloud-solutions/geheime-mission/internal/web"
@@ -87,8 +88,11 @@ func run(ctx context.Context, env func(string) string) error {
 	if err != nil {
 		return err
 	}
-	for _, w := range list.Warnings() {
-		log.Warn("Missionsliste", "warning", w)
+	if list.IsExample() {
+		log.Warn("Es ist nur die kurze Beispielliste geladen, eigene Missionen kommen über MISSIONS_FILE")
+	}
+	if n := list.Capacity(missions.Options{}); n < game.MaxPlayers {
+		log.Warn("Die Missionsliste reicht ohne Schalter nicht für jede Rundengröße", "players", n, "max", game.MaxPlayers)
 	}
 	berlin, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
