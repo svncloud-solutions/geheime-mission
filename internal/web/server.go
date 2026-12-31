@@ -16,6 +16,7 @@ import (
 
 const (
 	gamesPerHour = 10
+	gamesPerDay  = 30 // Spiele leben bis zu einer Woche, ein Anschluss soll den Platz nicht füllen
 	maxBody      = 16 << 10
 )
 
@@ -47,12 +48,13 @@ func New(c Config) (*Server, error) {
 	}
 	t, err := template.New("").Funcs(template.FuncMap{
 		"asset":  a.url,
+		"color":  themeColor,
 		"public": func(p string) string { return c.PublicURL.String() + p },
 	}).ParseFS(templateFS, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{Config: c, tmpl: t, static: a, limiter: newLimiter(gamesPerHour, time.Hour)}
+	s := &Server{Config: c, tmpl: t, static: a, limiter: newLimiter(gamesPerHour, gamesPerDay)}
 	s.ready.Store(true)
 	return s, nil
 }
@@ -69,9 +71,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.newPage)
 	mux.HandleFunc("POST /games", s.createGame)
 	mux.HandleFunc("GET /g/{id}", s.gamePage)
+	mux.HandleFunc("GET /g/{id}/karte", s.cardPage)
 	mux.HandleFunc("GET /api/g/{id}", s.apiState)
 	mux.HandleFunc("GET /api/g/{id}/me", s.apiMe)
 	mux.HandleFunc("POST /api/g/{id}/claim", s.apiClaim)
+	mux.HandleFunc("POST /api/g/{id}/join", s.apiJoin)
 	mux.HandleFunc("POST /api/g/{id}/login", s.apiLogin)
 	mux.HandleFunc("POST /api/g/{id}/release", s.apiRelease)
 	mux.HandleFunc("POST /api/g/{id}/start", s.apiStart)

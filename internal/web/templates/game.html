@@ -2,18 +2,18 @@
 <html lang="de">
 <head>
 <title>Geheime Mission</title>
-<meta name="description" content="Öffne den Link und wähl deinen Namen.">
+<meta name="description" content="Öffne den Link und such dir deinen Namen aus.">
 <meta property="og:title" content="Du bist zu Geheime Mission eingeladen">
-<meta property="og:description" content="Öffne den Link und wähl deinen Namen.">
+<meta property="og:description" content="Öffne den Link und such dir deinen Namen aus.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="{{public (asset "og.png")}}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-{{template "head"}}
+{{template "head" .Theme}}
 </head>
-<body data-page="game" data-game="{{.ID}}" data-phase="{{.Phase}}" data-me="{{.Me}}" data-state="{{.State}}" data-etag="{{.ETag}}" data-when="{{.When}}">
-{{template "pan-art"}}
+<body data-page="game" data-theme="{{.Theme}}" data-game="{{.ID}}" data-phase="{{.Phase}}" data-me="{{.Me}}" data-state="{{.State}}" data-etag="{{.ETag}}">
+{{template "defs"}}
 <div class="col" id="page">
 <main id="home">
   <header>
@@ -22,26 +22,33 @@
   </header>
 
   <section id="invite" class="if-lobby" aria-label="Einladen">
-    <p><b>Lade die anderen ein.</b> Ein Link für alle.</p>
+    <p><b id="invite-title">Lade die anderen ein.</b> Der Link gilt bis {{.Until}}.</p>
     <div class="ways">
       <button class="alt" id="share" hidden>Teilen</button>
       <button class="alt" id="copy">Kopieren</button>
       {{if .QRPath}}<button class="alt" id="qr">QR-Code</button>{{end}}
+      <a class="alt" id="print" href="/g/{{.ID}}/karte">Spielkarte drucken</a>
     </div>
     <input class="field" id="link" type="text" readonly value="{{.Invite}}" aria-label="Einladungslink" hidden>
   </section>
 
-  <div class="grill" id="grill">
-    {{template "grill" .Silvester}}
-    <div class="pans">
-      {{range .Players}}<button class="pan" data-player="{{.Index}}" data-size="{{.Size}}"><svg viewBox="0 0 200 140" aria-hidden="true"><use href="#pan-iron"/><g class="melt"><use href="#pan-cheese"/></g><g class="slip"><use href="#pan-slip"/></g></svg><span><b>{{.Name}}</b> <small></small></span></button>
-      {{end}}
-    </div>
+  <div class="stage" id="stage">
+    <div class="sky">{{template "scene" .Theme}}</div>
+    <div class="board"><div class="players" id="players"></div>
+      <p class="empty" id="empty" hidden>Noch niemand da. Mach den Anfang!</p></div>
   </div>
 
   <div id="act">
     <p id="alerts" class="alert" role="status" hidden></p>
-    <p class="fine if-lobby">Auflösung: {{.Day}}, {{.When}}</p>
+    <form id="join" class="if-lobby if-out" autocomplete="off" novalidate>
+      <label class="label" for="join-name" id="join-label"></label>
+      <div class="join-row">
+        <input class="field" id="join-name" type="text" maxlength="{{.MaxNameLen}}" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="join-err">
+        <button class="go">Los</button>
+      </div>
+      <p class="err" id="join-err" role="alert"></p>
+    </form>
+    <p class="fine if-lobby">Auflösung: <span data-day></span>, <span data-when></span></p>
     <div class="ways if-lobby if-in">
       <button class="alt" id="number">Meine Zahl</button>
       <button class="alt" id="release">Das bin ich nicht</button>
@@ -55,7 +62,7 @@
     </div>
     <div class="if-running">
       <button class="go" data-open="card">Nochmal nachschauen</button>
-      <button class="alt" disabled>Auflösung ab {{.When}}</button>
+      <button class="alt" disabled>Auflösung ab <span data-when></span></button>
     </div>
     <div class="if-reveal">
       <button class="go" id="end">Auflösung starten</button>
@@ -63,17 +70,45 @@
     </div>
   </div>
 </main>
-{{template "rules" (printf "ab %s" .When)}}
+{{template "rules"}}
 </div>
+
+<template id="t-player"><button class="player"><svg viewBox="0 0 200 150" aria-hidden="true">
+  <g class="slip"><rect x="40" y="6" width="120" height="70" rx="6"/><path d="M56 20h88M56 32h60"/></g>
+  <rect class="back" x="8" y="26" width="184" height="118" rx="14"/>
+  <g class="fill"><rect x="8" y="26" width="184" height="118" rx="14"/><rect class="edge" x="12.500" y="30.500" width="175" height="109" rx="10" stroke="url(#air)"/></g>
+  <path class="flap" d="M16 31l77 35q7 3 14 0l77-35"/>
+  <g class="seal"><circle cx="100" cy="64" r="13"/><path d="M94 64l5 5 8-10"/></g>
+</svg><span><b></b> <small></small></span></button></template>
+
+<template id="t-place"><section class="place">
+  <h3></h3>
+  <button class="alt" data-flip>Aufdecken</button>
+  <ul hidden>
+    <li><i></i><b></b><span></span><button class="alt chip" data-mission="0" aria-pressed="false"></button></li>
+    <li><i></i><b></b><span></span><button class="alt chip" data-mission="1" aria-pressed="false"></button></li>
+  </ul>
+</section></template>
 
 <div class="sheet mid" id="s-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" tabindex="-1" hidden><div>
   <h2 id="confirm-title"></h2>
   <p id="confirm-text"></p>
-  <div class="row"><button class="go" id="confirm-yes"></button><button class="alt" data-close id="confirm-no">Zurück</button></div>
+  <div class="row"><button class="go" id="confirm-yes"></button><button class="alt" data-close>Zurück</button></div>
 </div></div>
 
+<div class="sheet" id="s-start" role="dialog" aria-modal="true" aria-labelledby="start-title" tabindex="-1" hidden><form id="start-form" novalidate>
+  <h2 id="start-title"></h2>
+  <p id="start-text"></p>
+  <div>
+    <label class="label" for="start-at">Auflösung</label>
+    <input class="field" id="start-at" type="datetime-local" enterkeyhint="done" aria-describedby="start-err">
+    <p class="err" id="start-err" role="alert"></p>
+  </div>
+  <div class="row"><button class="go">Spiel starten</button><button type="button" class="alt" data-close>Noch warten</button></div>
+</form></div>
+
 <div class="sheet mid" id="s-number" role="dialog" aria-modal="true" aria-labelledby="number-title" tabindex="-1" hidden><div>
-  <h2 id="number-title">Deine Sicherheitszahl ist <strong id="number-value"></strong></h2>
+  <h2 id="number-title">Deine Sicherheitszahl&nbsp;ist <strong id="number-value"></strong></h2>
   <p>Merk sie dir. Damit öffnest du deinen Namen auf einem anderen Handy. Sag sie niemandem.</p>
   <button class="go" data-close>Gemerkt</button>
 </div></div>
@@ -93,35 +128,28 @@
   <h2 id="card-name"></h2>
   <div class="mission"><i></i><h3></h3><p></p></div>
   <div class="mission"><i></i><h3></h3><p></p></div>
-  <p class="note">Beides etwa einmal pro Stunde, bis {{.When}}. Lass dich nicht erwischen.</p>
+  <p class="note">Beides etwa einmal pro Stunde, bis <span data-when></span>. Lass dich nicht erwischen.</p>
   <p class="fine">Deine Sicherheitszahl: <b id="card-number"></b></p>
+  <p class="stamp" aria-hidden="true">Streng geheim</p>
   <div class="dock"><button class="go" data-close>Gemerkt, Handy weg</button></div>
 </div></div>
 
 {{if .QRPath}}<div class="sheet mid" id="s-qr" role="dialog" aria-modal="true" aria-labelledby="qr-title" tabindex="-1" hidden><div>
   <h2 id="qr-title">Scannen und mitspielen</h2>
-  <svg class="qr" viewBox="0 0 {{.QRSize}} {{.QRSize}}" role="img" aria-label="QR-Code mit dem Einladungslink" shape-rendering="crispEdges"><path d="{{.QRPath}}" fill="#2a1214"/></svg>
+  {{template "qr" .}}
   <button class="go" data-close>Schließen</button>
 </div></div>{{end}}
 
-<div class="sheet cheese" id="s-end" role="dialog" aria-modal="true" aria-labelledby="end-title" tabindex="-1" hidden><div>
-  <h2 id="end-title">{{if .Silvester}}Frohes neues Jahr!{{else}}Die Auflösung{{end}}</h2>
+<div class="sheet bright" id="s-end" role="dialog" aria-modal="true" aria-labelledby="end-title" tabindex="-1" hidden><div>
+  <h2 id="end-title">{{if eq .Theme "silvester"}}Frohes neues Jahr!{{else}}Die Auflösung{{end}}</h2>
   <p>Alle Handys zeigen denselben Stand. Bei jeder Person erst raten, dann aufdecken. Was schon vorher aufgeflogen ist, tippt ihr an.</p>
-  {{range $p := .Players}}<section class="place" data-place="{{$p.Index}}">
-    <h3>{{$p.Name}}</h3>
-    <button class="alt" data-flip>Aufdecken</button>
-    <ul hidden>
-      <li><b></b><span></span><button class="alt chip" data-mission="0" aria-pressed="false">Unentdeckt</button></li>
-      <li><b></b><span></span><button class="alt chip" data-mission="1" aria-pressed="false">Unentdeckt</button></li>
-    </ul>
-  </section>
-  {{end}}
+  <div id="places"></div>
   <div id="awards" hidden>
     <h2>Preisverleihung</h2>
     <p>Auf drei zeigen alle auf eine Person. Wer die meisten Finger abbekommt, gewinnt. Eine Person tippt das Ergebnis ein.</p>
     {{range $k, $a := .Awards}}<section class="place" data-award="{{$k}}" role="group" aria-label="{{$a}}">
       <h3>{{$a}}</h3>
-      <div class="picks">{{range $.Players}}<button class="alt chip" data-winner="{{.Index}}" aria-pressed="false">{{.Name}}</button>{{end}}</div>
+      <div class="picks"></div>
     </section>
     {{end}}
   </div>
@@ -132,3 +160,5 @@
 <div id="offline" role="status" hidden>Keine Verbindung. Ich versuche es weiter …</div>
 </body>
 </html>
+
+{{define "qr"}}<svg class="qr" viewBox="0 0 {{.QRSize}} {{.QRSize}}" role="img" aria-label="QR-Code mit dem Einladungslink" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="{{.QRPath}}" fill="#1c1016"/></svg>{{end}}

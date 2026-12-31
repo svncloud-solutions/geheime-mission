@@ -20,7 +20,11 @@ import (
 type stateView struct {
 	Phase    game.Phase `json:"phase"`
 	RevealAt time.Time  `json:"revealAt"`
+	When     string     `json:"when"`    // Uhrzeit der Auflösung in Worten
+	Day      string     `json:"day"`     // und der Tag dazu
+	StartAt  string     `json:"startAt"` // Vorschlag für das Eingabefeld beim Start
 	TooLate  bool       `json:"tooLate"` // Lobby, deren Auflösungszeit vorbei ist
+	CanJoin  bool       `json:"canJoin"` // weitere Personen können sich eintragen
 	Me       *int       `json:"me"`
 	Alerts   int        `json:"alerts"` // Fehlversuche mit dem eigenen Namen
 	Players  []stateFor `json:"players"`
@@ -29,6 +33,7 @@ type stateView struct {
 }
 
 type stateFor struct {
+	ID       int           `json:"id"`
 	Name     string        `json:"name"`
 	Claimed  bool          `json:"claimed"`
 	Revealed bool          `json:"revealed"`
@@ -50,19 +55,25 @@ func missionViews(p *game.Player) []missionView {
 	return out
 }
 
-func newState(g *game.Game, me int, now time.Time) stateView {
-	phase := g.Phase(now)
+func (s *Server) state(g *game.Game, me int, now time.Time) stateView {
+	phase, at := g.Phase(now), g.RevealAt.In(s.Location)
 	v := stateView{
 		Phase: phase, RevealAt: g.RevealAt.UTC(), Winners: g.Winners,
+		When: clockLabel(at), Day: dayLabel(at), StartAt: at.Format(inputTime),
 		TooLate: phase == game.Lobby && !now.Before(g.RevealAt),
+		CanJoin: phase == game.Lobby && len(g.Players) < s.limit(g),
+		Players: []stateFor{},
+	}
+	if v.TooLate {
+		v.StartAt = nextMidnight(now.In(s.Location)).Format(inputTime)
 	}
 	in := me >= 0
 	if in {
-		v.Me, v.Alerts = &me, g.Players[me].Alerts
+		v.Me, v.Alerts = &me, g.Player(me).Alerts
 	}
 	for i := range g.Players {
 		p := &g.Players[i]
-		x := stateFor{Name: p.Name, Claimed: p.Claimed()}
+		x := stateFor{ID: p.ID, Name: p.Name, Claimed: p.Claimed()}
 		if in && phase == game.Reveal && p.Revealed {
 			x.Revealed, x.Missions = true, missionViews(p)
 		}
@@ -75,8 +86,13 @@ func newState(g *game.Game, me int, now time.Time) stateView {
 	return v
 }
 
+// limit ist die größte Runde, für die Regeln und Missionsliste reichen.
+func (s *Server) limit(g *game.Game) int {
+	return min(game.MaxPlayers, s.Missions.Capacity(g.Options))
+}
+
 func (s *Server) stateJSON(g *game.Game, me int, now time.Time) []byte {
-	b, err := json.Marshal(newState(g, me, now))
+	b, err := json.Marshal(s.state(g, me, now))
 	if err != nil {
 		panic(err) // nur einfache Felder, kann nicht scheitern
 	}
@@ -183,7 +199,7 @@ func (s *Server) apiMe(w http.ResponseWriter, r *http.Request) {
 	in := false
 	if err := s.Store.View(id, func(g *game.Game) {
 		if i := g.PlayerByToken(session(r, id)); i >= 0 {
-			p := &g.Players[i]
+			p := g.Player(i)
 			in, out.Name, out.Number, out.Missions = true, p.Name, p.Number, missionViews(p)
 		}
 	}); err != nil {
@@ -197,13 +213,13 @@ func (s *Server) apiMe(w http.ResponseWriter, r *http.Request) {
 	s.json(w, http.StatusOK, out)
 }
 
-// playerRequest benennt eine Person über ihren Platz in der Liste. Ein
-// fehlendes Feld darf nicht als Person 0 gelten.
+// playerRequest benennt eine Person über ihre ID. Ein fehlendes Feld darf nicht
+// als Person 0 gelten.
 type playerRequest struct {
 	Player *int `json:"player"`
 }
 
-func (p playerRequest) index() int {
+func (p playerRequest) id() int {
 	if p.Player == nil {
 		return -1
 	}
@@ -222,10 +238,37 @@ func (s *Server) apiClaim(w http.ResponseWriter, r *http.Request) {
 	var token, number string
 	var until time.Time
 	err := s.Store.Update(id, func(g *game.Game) (err error) {
-		if token, err = g.Claim(in.index(), session(r, id), in.Key); err != nil {
+		if token, err = g.Claim(in.id(), session(r, id), in.Key); err != nil {
 			return err
 		}
-		number, until = g.Players[in.index()].Number, g.RevealAt.Add(game.Retention)
+		number, until = g.Player(in.id()).Number, g.CreatedAt.Add(game.MaxLife)
+		return nil
+	})
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.setSession(w, id, token, until)
+	s.json(w, http.StatusOK, map[string]string{"number": number})
+}
+
+func (s *Server) apiJoin(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var in struct {
+		Name string `json:"name"`
+		Key  string `json:"key"`
+	}
+	if !s.decode(w, r, &in) {
+		return
+	}
+	var token, number string
+	var until time.Time
+	err := s.Store.Update(id, func(g *game.Game) error {
+		me, t, err := g.Join(in.Name, session(r, id), in.Key, s.limit(g))
+		if err != nil {
+			return err
+		}
+		token, number, until = t, g.Player(me).Number, g.CreatedAt.Add(game.MaxLife)
 		return nil
 	})
 	if err != nil {
@@ -250,9 +293,9 @@ func (s *Server) apiLogin(w http.ResponseWriter, r *http.Request) {
 	var until time.Time
 	var body []byte
 	err := s.Store.Update(id, func(g *game.Game) (err error) {
-		res, err = g.Login(in.index(), session(r, id), in.Number, now)
+		res, err = g.Login(in.id(), session(r, id), in.Number, now)
 		if err == nil && res.Token != "" {
-			until, body = g.RevealAt.Add(game.Retention), s.stateJSON(g, in.index(), now)
+			until, body = g.CreatedAt.Add(game.MaxLife), s.stateJSON(g, in.id(), now)
 		}
 		return err
 	})
@@ -284,13 +327,27 @@ func (s *Server) apiRelease(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) apiStart(w http.ResponseWriter, r *http.Request) {
-	s.change(w, r, func(g *game.Game, _ int, now time.Time) error { return g.Start(s.Missions, now) }, nil)
+	var in struct {
+		RevealAt string `json:"revealAt"` // leer behält die geplante Uhrzeit
+	}
+	if !s.decode(w, r, &in) {
+		return
+	}
+	var at time.Time
+	if in.RevealAt != "" {
+		var err error
+		if at, err = time.ParseInLocation(inputTime, in.RevealAt, s.Location); err != nil {
+			s.fail(w, game.ErrRevealTime)
+			return
+		}
+	}
+	s.change(w, r, func(g *game.Game, _ int, now time.Time) error { return g.Start(s.Missions, at, now) }, nil)
 }
 
 func (s *Server) apiReveal(w http.ResponseWriter, r *http.Request) {
 	var in playerRequest
 	if s.decode(w, r, &in) {
-		s.change(w, r, func(g *game.Game, _ int, now time.Time) error { return g.Reveal(in.index(), now) }, nil)
+		s.change(w, r, func(g *game.Game, _ int, now time.Time) error { return g.Reveal(in.id(), now) }, nil)
 	}
 }
 
@@ -302,7 +359,7 @@ func (s *Server) apiBusted(w http.ResponseWriter, r *http.Request) {
 	}{Mission: -1}
 	if s.decode(w, r, &in) {
 		s.change(w, r, func(g *game.Game, _ int, now time.Time) error {
-			return g.SetBusted(in.index(), in.Mission, in.Busted, now)
+			return g.SetBusted(in.id(), in.Mission, in.Busted, now)
 		}, nil)
 	}
 }
@@ -314,7 +371,7 @@ func (s *Server) apiAward(w http.ResponseWriter, r *http.Request) {
 	}{Award: -1}
 	if s.decode(w, r, &in) {
 		s.change(w, r, func(g *game.Game, _ int, now time.Time) error {
-			return g.SetAward(in.Award, in.index(), now)
+			return g.SetAward(in.Award, in.id(), now)
 		}, nil)
 	}
 }

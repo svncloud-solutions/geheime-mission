@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<title>Spielkarte Geheime Mission</title>
+{{template "head" .Theme}}
+<link rel="stylesheet" href="{{asset "card.css"}}">
+</head>
+<body data-page="card" data-theme="{{.Theme}}">
+<nav class="tools" aria-label="Drucken">
+  <button class="go" id="do-print">Drucken oder als PDF sichern</button>
+  <a class="alt" href="/g/{{.ID}}">Zurück zum Spiel</a>
+  <p class="fine" id="print-hint">Zum Weitergeben per AirDrop oder Messenger: Im Druckfenster statt des Druckers „Teilen“ oder „Als PDF sichern“ wählen. Passiert nichts, öffne diese Seite in Safari oder Chrome.</p>
+</nav>
+<article class="paper">
+  <header class="card-head">
+    <div><h1>Geheime Mission</h1><p>Das Spiel für den ganzen Abend</p></div>
+    <div class="sky">{{template "scene" .Theme}}</div>
+  </header>
+  <section class="scan">
+    {{template "qr" .}}
+    <div>
+      <h2>Spiel mit!</h2>
+      <p><b>Halte die Kamera von deinem Handy auf den Code.</b> Tipp dann auf den Link.</p>
+      <p>Du brauchst keine App und kein Konto.</p>
+      <p class="end">Auflösung: {{.Day}}, {{.When}}</p>
+    </div>
+  </section>
+  <section class="idea">
+    <p><b>Darum geht es:</b> Du bekommst zwei geheime Missionen. Mach sie heute immer wieder, ohne dass es jemand merkt. Und finde heraus, was die anderen tun!</p>
+  </section>
+  <ol class="steps">
+    <li><h3>Name</h3><p>Tipp auf deinen Namen oder schreib ihn hin.</p></li>
+    <li><h3>Zahl merken</h3><p>Du bekommst eine Zahl. Mit ihr kommst du immer wieder in dein Spiel.</p></li>
+    <li><h3>Starten</h3><p>Wenn alle da sind, tippt eine Person auf „Spiel starten“.</p></li>
+    <li><h3>Lesen</h3><p>Lies deine zwei Missionen. Zeig sie niemandem. Handy weg!</p></li>
+    <li><h3>Spielen</h3><p>Mach beide Missionen etwa einmal pro Stunde. Tu so, als wäre nichts.</p></li>
+    <li><h3>Raten</h3><p>Hast du einen Verdacht? Sag ihn laut! Stimmt er, ist diese Mission vorbei.</p></li>
+    <li><h3>Auflösen</h3><p>Zur Uhrzeit oben nehmen alle ihr Handy. Jetzt wird alles aufgedeckt.</p></li>
+    <li><h3>Preise</h3><p>Wer war am besten? Alle zeigen auf eine Person. Die meisten Finger gewinnen.</p></li>
+  </ol>
+  <section class="sample">
+    <h3>So sieht eine Mission aus</h3>
+    <p><b>Sag: „Das erinnert mich an Kassel.“</b> Bei jeder Gelegenheit. Erkläre nie, warum.</p>
+  </section>
+  <footer><p>Kein QR-Code möglich? <b>{{.Invite}}</b></p><p>Der Link gilt bis {{.Until}}.</p></footer>
+</article>
+</body>
+</html>

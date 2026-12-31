@@ -57,9 +57,10 @@ func TestNewValidation(t *testing.T) {
 		want  error
 	}{
 		{"gültig", ok, time.Hour, nil},
-		{"zwölf", many(12), 48 * time.Hour, nil},
+		{"zwölf", many(12), MaxRevealIn, nil},
+		{"ohne Namen", nil, time.Hour, nil},
 		{"zu zweit", ok[:2], time.Hour, nil},
-		{"zu wenige", ok[:1], time.Hour, ErrPlayerCount},
+		{"ein Name", ok[:1], time.Hour, nil},
 		{"zu viele", many(13), time.Hour, ErrPlayerCount},
 		{"leer", []string{"A", "B", " "}, time.Hour, ErrNameLength},
 		{"24 Zeichen", []string{"A", "B", strings.Repeat("ü", 24)}, time.Hour, nil},
@@ -73,7 +74,7 @@ func TestNewValidation(t *testing.T) {
 		{"nur unsichtbar", []string{"\u200d", "Ben", "Cem"}, time.Hour, ErrNameInvalid},
 		{"Steuerzeichen", []string{"A\x00", "Ben", "Cem"}, time.Hour, ErrNameInvalid},
 		{"Vergangenheit", ok, 0, ErrRevealTime},
-		{"zu weit weg", ok, 48*time.Hour + time.Second, ErrRevealTime},
+		{"zu weit weg", ok, MaxRevealIn + time.Second, ErrRevealTime},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -222,7 +223,7 @@ func TestRelease(t *testing.T) {
 	}
 	claim(t, g, 0)
 	claim(t, g, 1)
-	if err := g.Start(list(t), t0); err != nil {
+	if err := g.Start(list(t), time.Time{}, t0); err != nil {
 		t.Fatal(err)
 	}
 	if err := g.Release(0); !errors.Is(err, ErrStarted) {
@@ -233,14 +234,14 @@ func TestRelease(t *testing.T) {
 func TestStart(t *testing.T) {
 	g, l := newGame(t), list(t)
 	claim(t, g, 0)
-	if err := g.Start(l, t0); !errors.Is(err, ErrTooFew) {
+	if err := g.Start(l, time.Time{}, t0); !errors.Is(err, ErrTooFew) {
 		t.Errorf("eine Person: %v", err)
 	}
 	claim(t, g, 1)
-	if err := g.Start(l, g.RevealAt); !errors.Is(err, ErrTooLate) {
+	if err := g.Start(l, time.Time{}, g.RevealAt); !errors.Is(err, ErrTooLate) {
 		t.Errorf("nach der Auflösungszeit: %v", err)
 	}
-	if err := g.Start(l, t0); err != nil {
+	if err := g.Start(l, time.Time{}, t0); err != nil {
 		t.Fatal(err)
 	}
 	seen := map[string]bool{}
@@ -256,7 +257,7 @@ func TestStart(t *testing.T) {
 		}
 	}
 	before := g.Clone()
-	if err := g.Start(l, t0.Add(time.Minute)); err != nil {
+	if err := g.Start(l, time.Time{}, t0.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	if g.Rev != before.Rev || g.Players[0].Missions[0].Text != before.Players[0].Missions[0].Text {
@@ -273,7 +274,7 @@ func TestStartWithShortList(t *testing.T) {
 	g := newGame(t, "A", "B", "C", "D", "E", "F", "G")
 	claim(t, g, 0)
 	claim(t, g, 1)
-	if err := g.Start(list(t), t0); !errors.Is(err, ErrMissions) || !g.StartedAt.IsZero() {
+	if err := g.Start(list(t), time.Time{}, t0); !errors.Is(err, ErrMissions) || !g.StartedAt.IsZero() {
 		t.Errorf("7 Personen mit der Beispielliste: %v", err)
 	}
 }
@@ -282,7 +283,7 @@ func TestRevealFlow(t *testing.T) {
 	g := newGame(t, "Anna", "Ben", "Cem")
 	claim(t, g, 0)
 	claim(t, g, 1)
-	if err := g.Start(list(t), t0); err != nil {
+	if err := g.Start(list(t), time.Time{}, t0); err != nil {
 		t.Fatal(err)
 	}
 	early, late := g.RevealAt.Add(-time.Second), g.RevealAt
@@ -330,17 +331,83 @@ func TestRevealFlow(t *testing.T) {
 
 func TestExpiry(t *testing.T) {
 	g := newGame(t)
-	if at := t0.Add(24 * time.Hour); g.Expired(at.Add(-time.Second)) || !g.Expired(at) {
-		t.Error("Lobby: 24 Stunden nach der Erstellung")
+	if at := t0.Add(Validity); g.Expired(at.Add(-time.Second)) || !g.Expired(at) {
+		t.Error("Link gilt eine Woche")
 	}
 	claim(t, g, 0)
 	claim(t, g, 1)
-	if err := g.Start(list(t), t0); err != nil {
+	late := t0.Add(Validity - time.Hour)
+	if err := g.Start(list(t), late.Add(MaxRevealIn), late); err != nil {
 		t.Fatal(err)
 	}
-	if at := g.RevealAt.Add(24 * time.Hour); g.Expired(at.Add(-time.Second)) || !g.Expired(at) {
+	if at := g.RevealAt.Add(Retention); g.Expired(at.Add(-time.Second)) || !g.Expired(at) || at.Sub(t0) > MaxLife {
 		t.Error("gestartet: 24 Stunden nach der Auflösung")
 	}
+	if err := g.Check(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestStartWithNewTime(t *testing.T) {
+	g := newGame(t)
+	claim(t, g, 0)
+	claim(t, g, 1)
+	now := g.RevealAt.Add(time.Hour) // geplante Uhrzeit verpasst
+	for _, bad := range []time.Time{now, now.Add(-time.Minute), now.Add(MaxRevealIn + time.Second)} {
+		if err := g.Start(list(t), bad, now); !errors.Is(err, ErrRevealTime) {
+			t.Errorf("%v: %v", bad, err)
+		}
+	}
+	at := now.Add(2 * time.Hour)
+	if err := g.Start(list(t), at, now); err != nil || !g.RevealAt.Equal(at) {
+		t.Errorf("neue Uhrzeit: %v %v", err, g.RevealAt)
+	}
+	if err := g.Start(list(t), at.Add(time.Hour), now); err != nil || !g.RevealAt.Equal(at) {
+		t.Error("zweiter Start verschiebt die Auflösung")
+	}
+}
+
+func TestJoin(t *testing.T) {
+	g, err := New(nil, t0.Add(time.Hour), t0, missions.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	join := func(name, session, key string, limit int, want error) (int, string) {
+		t.Helper()
+		id, tok, err := g.Join(name, session, key, limit)
+		if !errors.Is(err, want) {
+			t.Errorf("%s: %v, erwartet %v", name, err, want)
+		}
+		return id, tok
+	}
+	anna, tok := join("Anna", "", "k1", 3, nil)
+	if g.PlayerByToken(tok) != anna || len(g.Player(anna).Number) != 2 {
+		t.Error("Anna ist nicht angemeldet")
+	}
+	if id, _ := join("Anna", "", "k1", 3, nil); id != anna || len(g.Players) != 1 {
+		t.Error("Wiederholung legt eine zweite Person an")
+	}
+	join("anna", "", "", 3, ErrNameTwice)
+	join(" ", "", "", 3, ErrNameLength)
+	join("Ben", tok, "", 3, ErrOtherPlayer)
+	ben, _ := join("Ben", "", "", 3, nil)
+	cem, _ := join("Cem", "", "", 3, nil)
+	join("Dana", "", "", 3, ErrFull)
+
+	// Eine Person fällt weg, die anderen behalten ihre ID.
+	if err := g.Release(anna); err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Players) != 2 || g.Player(ben).Name != "Ben" || g.Player(cem).Name != "Cem" || g.Player(anna) != nil {
+		t.Errorf("nach dem Freigeben: %+v", g.Players)
+	}
+	if id, _ := join("Emil", "", "", 12, nil); id == anna {
+		t.Error("ID wurde wiederverwendet")
+	}
+	if err := g.Start(list(t), time.Time{}, t0); err != nil {
+		t.Fatal(err)
+	}
+	join("Finn", "", "", 12, ErrStarted)
 }
 
 func TestCloneIsDeep(t *testing.T) {

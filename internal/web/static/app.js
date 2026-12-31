@@ -2,7 +2,7 @@
 // gelangen nur über textContent in die Seite.
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-const KINDS = { satz: 'Dein Satz', reaktion: 'Deine Reaktion', aufgabe: 'Deine Aufgabe' };
+const KINDS = { satz: 'Satz', reaktion: 'Reaktion', aufgabe: 'Aufgabe' };
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 
 // iOS verkleinert bei offener Tastatur nur den sichtbaren Ausschnitt. Feste und
@@ -17,7 +17,7 @@ if (vv) {
   vv.addEventListener('scroll', update);
 }
 
-({ new: newPage, game: gamePage })[document.body.dataset.page]?.();
+({ new: newPage, game: gamePage, card: cardPage })[document.body.dataset.page]?.();
 
 function newPage() {
   const names = $('#names');
@@ -61,6 +61,18 @@ function newPage() {
     $('#create').textContent = 'Spiel erstellen';
   });
   sync();
+
+  for (const t of $$('[name=thema]')) {
+    t.onchange = () => {
+      document.body.dataset.theme = t.value;
+      $('meta[name=theme-color]').content = t.dataset.color;
+    };
+    if (t.checked) t.onchange(); // Browser stellen beim Neuladen eine frühere Wahl wieder her
+  }
+}
+
+function cardPage() {
+  $('#do-print').onclick = () => window.print();
 }
 
 function gamePage() {
@@ -78,6 +90,13 @@ function gamePage() {
   let cardTimer = 0;
   let sheet = null;
   let returnTo = null;
+  const byId = id => state.players.find(p => p.id === id);
+  // Wer das Spiel gerade erstellt hat, sieht zuerst Link und Spielkarte.
+  if (location.hash === '#neu') {
+    dataset.fresh = '';
+    $('#invite-title').textContent = 'Dein Spiel ist fertig.';
+    history.replaceState(null, '', location.pathname);
+  }
 
   // --- Verbindung ---
 
@@ -170,7 +189,7 @@ function gamePage() {
   }
 
   function draw() {
-    const g = $('#grill');
+    const g = $('#stage');
     if (sheet) close();
     g.classList.add('draw');
     g.scrollIntoView({ block: 'center' });
@@ -183,63 +202,99 @@ function gamePage() {
   const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 
   function lead() {
-    const me = state.me !== null && state.players[state.me].name;
-    if (!me) return state.tooLate ? 'Die Uhrzeit der Auflösung ist vorbei. Erstellt ein neues Spiel.' : 'Wer bist du? Tipp auf deinen Namen.';
-    if (state.phase === 'lobby') return state.tooLate ? 'Die Uhrzeit der Auflösung ist vorbei. Erstellt ein neues Spiel.' : `Hallo ${me}! Sobald alle da sind, geht’s los.`;
+    if (state.me === null) {
+      if (state.phase === 'lobby') return dataset.fresh === undefined ? 'Du bist eingeladen. Wer bist du?' : 'Teile den Link oder druck die Spielkarte. Dann trag dich selbst ein.';
+      return 'Das Spiel läuft schon. Tipp auf deinen Namen.';
+    }
+    const me = byId(state.me).name;
+    if (state.phase === 'lobby') return `Hallo ${me}! Sobald alle da sind, geht’s los.`;
     if (state.phase === 'running') return `Hallo ${me}! Merk dir deine zwei Missionen und leg das Handy weg.`;
-    return `Es ist so weit, ${me}! Holt alle an den Tisch.`;
+    return `Es ist so weit, ${me}! Holt alle zusammen.`;
   }
 
-  function label(p, i) {
-    if (state.phase === 'lobby' || state.me === null) return i === state.me ? 'das bist du' : p.claimed ? 'vergeben' : 'frei';
-    return i === state.me ? 'antippen' : p.claimed ? 'geheim' : 'fehlt noch';
+  function label(p) {
+    if (state.phase === 'lobby' || state.me === null) return p.id === state.me ? 'das bist du' : p.claimed ? 'vergeben' : 'frei';
+    return p.id === state.me ? 'antippen' : p.claimed ? 'geheim' : 'fehlt noch';
   }
+
+  // Gleicht eine Liste von Elementen mit den Personen ab. Bestehende Elemente
+  // bleiben stehen, damit Fokus und Animationen erhalten bleiben.
+  function sync(root, create, update) {
+    for (const el of [...root.children]) if (!byId(Number(el.dataset.player))) el.remove();
+    state.players.forEach((p, i) => {
+      let el = $(`:scope > [data-player="${p.id}"]`, root);
+      if (!el) {
+        el = create();
+        el.dataset.player = p.id;
+      }
+      if (root.children[i] !== el) root.insertBefore(el, root.children[i] || null);
+      update(el, p);
+    });
+  }
+  const fromTemplate = id => () => $(id).content.firstElementChild.cloneNode(true);
+
+  const nameSize = name => {
+    const n = [...name].length;
+    return n <= 7 ? 's' : n <= 12 ? 'm' : 'l';
+  };
 
   function render() {
     const inGame = state.me !== null;
-    const drawing = $('#grill').classList.contains('draw');
+    const drawing = $('#stage').classList.contains('draw');
     dataset.phase = state.phase;
     dataset.me = inGame ? state.me : '';
     set($('#lead'), drawing ? 'Wird verlost …' : lead());
+    for (const el of $$('[data-when]')) set(el, state.when);
+    for (const el of $$('[data-day]')) set(el, state.day);
 
-    for (const b of $$('.pan')) {
-      const i = Number(b.dataset.player);
-      const p = state.players[i];
-      b.classList.toggle('on', p.claimed);
-      b.classList.toggle('dealt', inGame && i === state.me && state.phase !== 'lobby' && !drawing);
-      set($('small', b), label(p, i));
-    }
+    sync($('#players'), fromTemplate('#t-player'), (el, p) => {
+      el.dataset.size = nameSize(p.name);
+      el.classList.toggle('on', p.claimed);
+      el.classList.toggle('dealt', p.id === state.me && state.phase !== 'lobby' && !drawing);
+      set($('b', el), p.name);
+      set($('small', el), label(p));
+    });
+    $('#empty').hidden = state.players.length > 0;
+
+    $('#join').hidden = !state.canJoin;
+    set($('#join-label'), state.players.length ? 'Du stehst nicht dabei? Trag dich ein.' : 'Wie heißt du?');
 
     $('#alerts').hidden = !state.alerts;
     if (state.alerts) set($('#alerts'), `${state.alerts} ${state.alerts === 1 ? 'Fehlversuch' : 'Fehlversuche'} mit deinem Namen`);
 
     const claimed = state.players.filter(p => p.claimed).length;
-    $('#start').disabled = claimed < 2 || state.tooLate;
-    set($('#start-hint'), claimed < 2 ? 'Es müssen mindestens zwei Namen vergeben sein.' : `${claimed} von ${state.players.length} sind da.`);
+    $('#start').disabled = claimed < 2;
+    set($('#start-hint'), claimed < 2 ? 'Ihr müsst mindestens zu zweit sein.' : claimed === state.players.length ? `${claimed} sind da.` : `${claimed} von ${state.players.length} sind da.`);
     renderEnd();
   }
 
   function renderEnd() {
-    for (const el of $$('[data-place]')) {
-      const p = state.players[el.dataset.place];
-      const list = $('ul', el);
+    if (state.phase !== 'reveal') return;
+    sync($('#places'), fromTemplate('#t-place'), (el, p) => {
+      set($('h3', el), p.name);
       $('[data-flip]', el).hidden = p.revealed;
-      list.hidden = !p.revealed;
-      if (!p.revealed) continue;
-      $$('li', list).forEach((li, m) => {
+      $('ul', el).hidden = !p.revealed;
+      if (!p.revealed) return;
+      $$('li', el).forEach((li, m) => {
         const x = p.missions[m];
+        set($('i', li), KINDS[x.kind]);
         set($('b', li), x.title);
         set($('span', li), x.hint);
         const chip = $('button', li);
         chip.setAttribute('aria-pressed', x.busted);
         set(chip, x.busted ? 'Aufgeflogen' : 'Unentdeckt');
       });
-    }
+    });
     $('#awards').hidden = !state.open;
     for (const el of $$('[data-award]')) {
-      for (const b of $$('[data-winner]', el)) {
-        b.setAttribute('aria-pressed', state.winners[el.dataset.award] === Number(b.dataset.winner));
-      }
+      sync($('.picks', el), () => {
+        const b = document.createElement('button');
+        b.className = 'alt chip';
+        return b;
+      }, (b, p) => {
+        set(b, p.name);
+        b.setAttribute('aria-pressed', state.winners[el.dataset.award] === p.id);
+      });
     }
   }
 
@@ -274,11 +329,10 @@ function gamePage() {
     returnTo?.focus({ preventScroll: true });
   }
 
-  function ask(title, text, yes, action, no = 'Zurück') {
+  function ask(title, text, yes, action) {
     $('#confirm-title').textContent = title;
     $('#confirm-text').textContent = text;
     $('#confirm-yes').textContent = yes;
-    $('#confirm-no').textContent = no;
     $('#confirm-yes').onclick = action;
     open('confirm');
   }
@@ -300,7 +354,7 @@ function gamePage() {
     $('#card-name').textContent = c.name;
     $('#card-number').textContent = c.number;
     $$('#s-card .mission').forEach((el, m) => {
-      $('i', el).textContent = KINDS[c.missions[m].kind];
+      $('i', el).textContent = `${c.missions[m].kind === 'satz' ? 'Dein' : 'Deine'} ${KINDS[c.missions[m].kind]}`;
       $('h3', el).textContent = c.missions[m].title;
       $('p', el).textContent = c.missions[m].hint;
     });
@@ -323,21 +377,54 @@ function gamePage() {
 
   // --- Aktionen ---
 
-  function claim(i) {
-    const { name } = state.players[i];
-    // Geht die Antwort verloren, erkennt der Server die Wiederholung am Schlüssel.
-    const key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-    ask(`Du bist ${name}?`, `Danach gehört dieses Handy zu ${name}. Du bekommst eine Sicherheitszahl.`, 'Ja, das bin ich', async () => {
-      const res = await act('/claim', { player: i, key });
-      if (!res) return close();
-      $('#number-value').textContent = res.number;
-      open('number');
-      refresh();
+  // Geht die Antwort verloren, erkennt der Server die Wiederholung am Schlüssel.
+  const newKey = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+  function welcome(number) {
+    $('#number-value').textContent = number;
+    open('number');
+    refresh();
+  }
+
+  function claim(p) {
+    const key = newKey();
+    ask(`Du bist ${p.name}?`, `Danach gehört dieses Handy zu ${p.name}. Du bekommst eine Sicherheitszahl.`, 'Ja, das bin ich', async () => {
+      const res = await act('/claim', { player: p.id, key });
+      if (res) welcome(res.number);
+      else close();
     });
   }
 
-  function login(i) {
-    $('#login-title').textContent = `Du bist ${state.players[i].name}?`;
+  let joinKey = newKey();
+  $('#join').onsubmit = async e => {
+    e.preventDefault();
+    const field = $('#join-name');
+    const name = field.value.trim().replace(/\s+/g, ' ');
+    $('#join-err').textContent = '';
+    if (!name) {
+      $('#join-err').textContent = 'Schreib zuerst deinen Namen hin.';
+      return field.focus();
+    }
+    const known = state.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (known) return known.claimed ? login(known) : claim(known);
+    if (busy) return;
+    busy = true;
+    try {
+      const res = await call('/join', { name, key: joinKey });
+      joinKey = newKey();
+      field.value = '';
+      field.blur();
+      welcome(res.number);
+    } catch (err) {
+      $('#join-err').textContent = refused(err);
+      if (err.rule) refresh();
+    } finally {
+      busy = false;
+    }
+  };
+
+  function login(p) {
+    $('#login-title').textContent = `Du bist ${p.name}?`;
     $('#login-number').value = '';
     $('#login-err').textContent = '';
     $('#login').onsubmit = async e => {
@@ -352,7 +439,7 @@ function gamePage() {
       busy = true;
       try {
         // Ohne Wiederholung, sonst könnte ein Funkloch als zweiter Fehlversuch zählen.
-        const next = await call('/login', { player: i, number }, 1);
+        const next = await call('/login', { player: p.id, number }, 1);
         close();
         apply(next);
       } catch (err) {
@@ -365,13 +452,13 @@ function gamePage() {
     open('login', $('#login-number'));
   }
 
-  $('.pans').onclick = e => {
-    const b = e.target.closest('.pan');
-    if (!b || $('#grill').classList.contains('draw')) return;
-    const i = Number(b.dataset.player);
-    const p = state.players[i];
-    if (state.me === null) return p.claimed ? login(i) : claim(i);
-    if (i !== state.me) return toast(`Finger weg, das gehört ${p.name}.`);
+  $('#players').onclick = e => {
+    const b = e.target.closest('.player');
+    if (!b || $('#stage').classList.contains('draw')) return;
+    const p = byId(Number(b.dataset.player));
+    if (!p) return;
+    if (state.me === null) return p.claimed ? login(p) : claim(p);
+    if (p.id !== state.me) return toast(`Finger weg, das gehört ${p.name}.`);
     return state.phase === 'lobby' ? showNumber() : showCard();
   };
 
@@ -382,26 +469,44 @@ function gamePage() {
   });
   $('#start').onclick = () => {
     const missing = state.players.filter(p => !p.claimed).map(p => p.name);
-    const text = missing.length
+    $('#start-title').textContent = missing.length ? 'Trotzdem starten?' : 'Kann’s losgehen?';
+    $('#start-text').textContent = missing.length
       ? `Es ${missing.length === 1 ? 'fehlt' : 'fehlen'} noch: ${missing.join(', ')}. Ihre Missionen werden mit ausgelost, den Namen wählen sie später.`
-      : 'Alle sind da. Danach stehen die Missionen fest.';
-    ask(missing.length ? 'Trotzdem starten?' : 'Kann’s losgehen?', text, 'Spiel starten', async () => {
-      if (!await act('/start', {})) close();
-    }, 'Noch warten');
+      : 'Alle auf der Liste sind da. Nach dem Start kann niemand mehr dazukommen.';
+    $('#start-at').value = state.startAt;
+    $('#start-err').textContent = '';
+    open('start');
+  };
+  $('#start-form').onsubmit = async e => {
+    e.preventDefault();
+    const revealAt = $('#start-at').value;
+    if (!revealAt) {
+      $('#start-err').textContent = 'Gib Tag und Uhrzeit der Auflösung an.';
+      return;
+    }
+    if (busy) return;
+    busy = true;
+    try {
+      apply(await call('/start', { revealAt }));
+    } catch (err) {
+      $('#start-err').textContent = refused(err);
+      if (err.rule) refresh();
+    } finally {
+      busy = false;
+    }
   };
   for (const b of $$('[data-open=card]')) b.onclick = showCard;
   $('#end').onclick = () => open('end');
 
   $('#s-end').onclick = e => {
     const b = e.target.closest('button');
-    const player = Number(b?.closest('[data-place]')?.dataset.place);
     if (!b) return;
+    const player = Number(b.closest('[data-player]')?.dataset.player);
+    const award = b.closest('[data-award]');
+    const on = b.getAttribute('aria-pressed') === 'true';
     if ('flip' in b.dataset) act('/reveal', { player });
-    if ('mission' in b.dataset) act('/busted', { player, mission: Number(b.dataset.mission), busted: b.getAttribute('aria-pressed') !== 'true' });
-    if ('winner' in b.dataset) {
-      const on = b.getAttribute('aria-pressed') === 'true';
-      act('/award', { award: Number(b.closest('[data-award]').dataset.award), player: on ? null : Number(b.dataset.winner) });
-    }
+    else if ('mission' in b.dataset) act('/busted', { player, mission: Number(b.dataset.mission), busted: !on });
+    else if (award) act('/award', { award: Number(award.dataset.award), player: on ? null : player });
   };
 
   // --- Einladen ---

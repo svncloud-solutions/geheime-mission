@@ -103,32 +103,31 @@ func clientKey(r *http.Request, trustProxy bool) string {
 	return ip.String()
 }
 
-// limiter erlaubt je Schlüssel max Ereignisse in einem gleitenden Fenster.
+// limiter erlaubt je Schlüssel eine Höchstzahl an Ereignissen je Stunde und je Tag.
 type limiter struct {
-	max    int
-	window time.Duration
-	mu     sync.Mutex
-	seen   map[string][]time.Time
+	perHour, perDay int
+	mu              sync.Mutex
+	seen            map[string][]time.Time
 }
 
-func newLimiter(max int, window time.Duration) *limiter {
-	return &limiter{max: max, window: window, seen: map[string][]time.Time{}}
+func newLimiter(perHour, perDay int) *limiter {
+	return &limiter{perHour: perHour, perDay: perDay, seen: map[string][]time.Time{}}
 }
 
 func (l *limiter) allow(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	recent := l.recent(key, now)
-	if len(recent) >= l.max {
+	day := since(l.seen[key], now.Add(-24*time.Hour))
+	if len(day) >= l.perDay || len(since(day, now.Add(-time.Hour))) >= l.perHour {
 		return false
 	}
-	l.seen[key] = append(recent, now)
+	l.seen[key] = append(day, now)
 	return true
 }
 
-func (l *limiter) recent(key string, now time.Time) []time.Time {
-	all := l.seen[key]
-	for len(all) > 0 && now.Sub(all[0]) >= l.window {
+// since schneidet alles bis einschließlich t ab. Die Zeiten sind aufsteigend sortiert.
+func since(all []time.Time, t time.Time) []time.Time {
+	for len(all) > 0 && !all[0].After(t) {
 		all = all[1:]
 	}
 	return all
@@ -137,8 +136,8 @@ func (l *limiter) recent(key string, now time.Time) []time.Time {
 func (l *limiter) cleanup(now time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	for key := range l.seen {
-		if len(l.recent(key, now)) == 0 {
+	for key, all := range l.seen {
+		if len(since(all, now.Add(-24*time.Hour))) == 0 {
 			delete(l.seen, key)
 		}
 	}

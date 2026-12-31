@@ -26,7 +26,7 @@ func valid() file {
 		f["reaktionen"] = append(f["reaktionen"], entry(fmt.Sprintf("r%d", i)))
 		f["aufgaben"] = append(f["aufgaben"], entry(fmt.Sprintf("a%d", i)))
 	}
-	f["saetze"] = append(f["saetze"], entry("s silvester", OnlySilvester), entry("s beides", OnlySilvester, OnlyEssen))
+	f["saetze"] = append(f["saetze"], entry("s silvester", "silvester"), entry("s beides", "silvester", OnlyEssen), entry("s feste", "ostern", "weihnachten"))
 	f["aufgaben"] = append(f["aufgaben"], entry("a essen", OnlyEssen))
 	return f
 }
@@ -84,7 +84,7 @@ func TestLoadFile(t *testing.T) {
 	if err := os.WriteFile(p, b, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if l, err := Load(p); err != nil || l.Len() != 27 || l.IsExample() {
+	if l, err := Load(p); err != nil || l.Len() != 28 || l.IsExample() {
 		t.Fatalf("%v %v", l, err)
 	}
 	if _, err := Load(p + "x"); err == nil {
@@ -97,7 +97,7 @@ func TestDraw(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, o := range []Options{{Year: 2026}, {Year: 2026, Silvester: true}, {Year: 2026, Essen: true}, {Year: 2026, Silvester: true, Essen: true}} {
+	for _, o := range []Options{{Year: 2026, Theme: "party"}, {Year: 2026, Theme: "silvester"}, {Year: 2026, Essen: true}, {Year: 2026, Theme: "silvester", Essen: true}, {Year: 2026, Theme: "ostern"}, {Year: 2026, Theme: "weihnachten", Essen: true}} {
 		used := map[string]bool{}
 		kinds := map[Kind]bool{}
 		for range 300 {
@@ -124,8 +124,10 @@ func TestDraw(t *testing.T) {
 		if !used["s0 2026"] || len(kinds) != 3 {
 			t.Errorf("Texte oder Kategorien fehlen: %v", kinds)
 		}
-		if used["s silvester"] != o.Silvester || used["a essen"] != o.Essen || used["s beides"] != (o.Silvester && o.Essen) {
-			t.Errorf("Schalter %+v passen nicht zu den gezogenen Missionen", o)
+		silvester := o.Theme == "silvester"
+		if used["s silvester"] != silvester || used["a essen"] != o.Essen || used["s beides"] != (silvester && o.Essen) ||
+			used["s feste"] != (o.Theme == "ostern" || o.Theme == "weihnachten") {
+			t.Errorf("Runde %+v passen nicht zu den gezogenen Missionen", o)
 		}
 	}
 }
@@ -135,7 +137,7 @@ func TestCapacity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a, b := l.Capacity(Options{}), l.Capacity(Options{Silvester: true, Essen: true}); a != 12 || b != 13 {
+	if a, b := l.Capacity(Options{}), l.Capacity(Options{Theme: "silvester", Essen: true}); a != 12 || b != 13 {
 		t.Errorf("Kapazität %d und %d", a, b)
 	}
 	if _, err := l.Draw(13, Options{}); !errors.Is(err, ErrTooFew) {

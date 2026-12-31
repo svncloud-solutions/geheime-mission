@@ -1,0 +1,49 @@
+/* Spielkarte: eine A4-Seite. Am Handy dieselbe Karte in einer Spalte. */
+[data-page=card]{background:var(--base)}
+.tools{max-width:480px;margin:auto;padding:max(20px,env(safe-area-inset-top)) var(--right) 20px var(--left);display:grid;gap:14px}
+.paper{container-type:inline-size;max-width:480px;margin:0 auto;background:#fff;color:var(--ink);overflow:hidden}
+.paper p{text-wrap:pretty}
+.card-head{padding:0;overflow:hidden;isolation:isolate;background:var(--base);color:var(--cream);text-align:center}
+.card-head>div:first-child{padding:20px 16px 4px}
+.card-head h1{font-size:clamp(32px,10cqw,64px)}
+.card-head p{font-weight:700}
+.scan{display:grid;gap:18px;padding:22px 20px;text-align:center}
+.scan .qr{width:min(100%,280px);border-radius:0}
+.scan h2{font-size:34px;margin-bottom:8px}
+.scan p+p{margin-top:8px}
+.end{font-weight:700}
+.idea{margin:0 20px;padding:14px 18px;border-radius:14px;background:var(--accent)}
+.steps{list-style:none;counter-reset:s;margin:22px 20px;padding:0;display:grid;gap:14px}
+.steps li{counter-increment:s;position:relative;min-height:44px;padding-left:56px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--base);color:var(--cream);font:400 24px/1 var(--big)}
+.steps h3{font-size:22px}
+.sample{margin:0 20px;padding:14px 18px;border:3px solid var(--base);border-radius:14px}
+.sample h3{font-size:20px;margin-bottom:4px}
+.paper footer{padding:18px 20px 24px;font-size:14px;text-align:center;overflow-wrap:anywhere}
+
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff!important;min-height:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tools{display:none}
+  .paper{width:210mm;max-width:none;height:296mm;display:flex;flex-direction:column;font-size:12.5pt;line-height:1.38}
+  .card-head{flex:none;display:grid;grid-template-columns:1fr 92mm;align-items:end;gap:4mm;padding:9mm 12mm 0;text-align:left}
+  .card-head>div:first-child{padding:0 0 11mm}
+  .card-head .sky{margin-right:-12mm}
+  .card-head .sky::before{left:-120mm;background:repeating-conic-gradient(from -90deg at calc(100% - 52mm) 100%,var(--ray) 0 7.5deg,transparent 7.5deg 15deg)}
+  .card-head .sky::after{margin-left:-120mm}
+  .card-head h1{font-size:37pt}
+  .card-head p{font-size:14pt}
+  .scan{grid-template-columns:66mm 1fr;align-items:center;gap:9mm;padding:6mm 12mm 5mm;text-align:left}
+  .scan .qr{width:66mm;margin:0}
+  .scan h2{font-size:32pt;margin-bottom:3mm}
+  .scan p{font-size:14.5pt}
+  .idea{margin:0 12mm;padding:4mm 6mm;font-size:13.5pt;border-radius:4mm}
+  .steps{flex:1;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;align-content:space-evenly;gap:2mm 9mm;margin:3mm 12mm}
+  .steps li{padding-left:15mm;break-inside:avoid}
+  .steps li::before{width:11.5mm;height:11.5mm;font-size:18pt}
+  .steps h3{font-size:16pt;margin-bottom:.5mm}
+  .sample{margin:0 12mm;padding:3.5mm 6mm;border-width:1mm;border-radius:4mm}
+  .sample h3{font-size:14pt}
+  .paper footer{flex:none;display:flex;justify-content:space-between;gap:6mm;padding:4mm 12mm 8mm;font-size:9.5pt;text-align:left}
+}

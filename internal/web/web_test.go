@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"image"
+	"image/draw"
 	"io"
 	"log/slog"
 	"net/http"
@@ -18,6 +20,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	go_qr "github.com/piglig/go-qr"
 
 	"github.com/svncloud-solutions/geheime-mission/internal/missions"
 	"github.com/svncloud-solutions/geheime-mission/internal/store"
@@ -98,11 +102,11 @@ func (e *env) device(id string) *device {
 
 func (e *env) create(names ...string) string {
 	e.t.Helper()
-	res := e.post(url.Values{"name": names, "reveal": {"2027-01-01T00:00"}, "silvester": {"1"}}, nil)
+	res := e.post(url.Values{"name": names, "reveal": {"2027-01-01T00:00"}, "thema": {"silvester"}}, nil)
 	if res.StatusCode != http.StatusSeeOther {
 		e.t.Fatalf("Erstellen: %d", res.StatusCode)
 	}
-	return strings.TrimPrefix(res.Header.Get("Location"), "/g/")
+	return strings.TrimSuffix(strings.TrimPrefix(res.Header.Get("Location"), "/g/"), "#neu")
 }
 
 func (e *env) post(form url.Values, h http.Header) *http.Response {
@@ -417,7 +421,7 @@ func TestRestart(t *testing.T) {
 func TestExpiredLooksUnknown(t *testing.T) {
 	e := newEnv(t)
 	id, ds := e.started()
-	e.advance(28 * time.Hour)
+	e.advance(7 * 24 * time.Hour)
 	d := ds[0]
 	codeA, pageA, _ := d.do("GET", "/g/"+id, nil)
 	codeB, pageB, _ := d.do("GET", "/g/unbekannt", nil)
@@ -443,7 +447,7 @@ func TestNamesAreEscaped(t *testing.T) {
 	if strings.Contains(page, "<img") || strings.Contains(page, "<script>x") {
 		t.Error("Name wird als HTML ausgegeben")
 	}
-	if !strings.Contains(page, "&lt;img src=x onerror=a&gt;") || !strings.Contains(page, "👩‍🚀 Zoë") {
+	if !strings.Contains(page, `\u003cimg src=x onerror=a\u003e`) || !strings.Contains(page, "👩‍🚀 Zoë") {
 		t.Error("Name fehlt")
 	}
 	s := e.device(id).must("", nil)
@@ -478,12 +482,107 @@ func TestStartNeedsTwo(t *testing.T) {
 	e.device(id).want(401, "not_logged_in", "/start", m{})
 	a := e.device(id).claim(0)
 	a.want(409, "too_few", "/start", m{})
-	e.device(id).claim(1)
+	b := e.device(id).claim(1)
 	e.advance(5 * time.Hour)
 	if a.must("", nil)["tooLate"] != true {
 		t.Error("Lobby meldet die verpasste Uhrzeit nicht")
 	}
 	a.want(409, "too_late", "/start", m{})
+	// Beim Start lässt sich eine neue Uhrzeit wählen, gedruckte Karten bleiben brauchbar.
+	if at := a.must("", nil)["startAt"]; at != "2027-01-02T00:00" {
+		t.Errorf("Vorschlag %v", at)
+	}
+	a.want(409, "reveal_time", "/start", m{"revealAt": "2027-01-01T00:59"})
+	a.want(409, "reveal_time", "/start", m{"revealAt": "gleich"})
+	if s := a.must("/start", m{"revealAt": "2027-01-01T03:30"}); s["phase"] != "running" || s["when"] != "03:30 Uhr" || s["day"] != "Freitag, 1. Januar" {
+		t.Errorf("Start: %v", s)
+	}
+	b.must("/me", nil)
+}
+
+func TestJoin(t *testing.T) {
+	e := newEnv(t)
+	res := e.post(url.Values{"reveal": {"2027-01-01T00:00"}}, nil)
+	id := strings.TrimSuffix(strings.TrimPrefix(res.Header.Get("Location"), "/g/"), "#neu")
+	join := func(name string) *device {
+		d := e.device(id)
+		d.number = d.must("/join", m{"name": name})["number"].(string)
+		return d
+	}
+	anna := join("Anna")
+	if anna.must("/me", nil)["name"] != "Anna" {
+		t.Error("nicht angemeldet")
+	}
+	e.device(id).want(409, "name_twice", "/join", m{"name": "ANNA"})
+	e.device(id).want(409, "name_length", "/join", m{})
+	anna.want(409, "other_player", "/join", m{"name": "Ben"})
+	// Nur das Cookie kam an, die Antwort nicht: Die Wiederholung liefert dieselbe Zahl.
+	half := e.device(id)
+	first := half.must("/join", m{"name": "Halb", "key": "0123456789abcdef"})["number"]
+	if again := half.must("/join", m{"name": "Halb", "key": "0123456789abcdef"})["number"]; again != first {
+		t.Errorf("%v statt %v", again, first)
+	}
+	half.must("/release", m{})
+	ben := join("Ben")
+	anna.must("/release", m{})
+	if p := ben.must("", nil)["players"].([]any); len(p) != 1 || p[0].(m)["name"] != "Ben" {
+		t.Errorf("nach dem Freigeben: %v", p)
+	}
+	for i := range 11 {
+		join(fmt.Sprintf("P%d", i))
+	}
+	if ben.must("", nil)["canJoin"] != false {
+		t.Error("volle Runde nimmt noch jemanden auf")
+	}
+	e.device(id).want(409, "full", "/join", m{"name": "Zuviel"})
+	ben.must("/start", m{})
+	e.device(id).want(409, "started", "/join", m{"name": "Zuspät"})
+}
+
+func TestCard(t *testing.T) {
+	e := newEnv(t)
+	id := e.create(four...)
+	code, page, h := e.device(id).do("GET", "/g/"+id+"/karte", nil)
+	if code != 200 || h.Get("Cache-Control") != "no-store" {
+		t.Fatalf("%d %v", code, h)
+	}
+	for _, want := range []string{"https://mission.example.org/g/" + id, "Freitag, 1. Januar, 0 Uhr", `data-theme="silvester"`, "Der Link gilt bis Donnerstag, 7. Januar"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("%q fehlt auf der Spielkarte", want)
+		}
+	}
+	for _, n := range append(four, "data-state") {
+		if strings.Contains(page, n) {
+			t.Errorf("%q steht auf der Spielkarte", n)
+		}
+	}
+	if code, _, _ := e.device(id).do("GET", "/g/unbekannt/karte", nil); code != 404 {
+		t.Errorf("unbekanntes Spiel: %d", code)
+	}
+}
+
+func TestThemes(t *testing.T) {
+	e := newEnv(t)
+	if len(themes) != len(missions.Themes) {
+		t.Error("Themen in web und missions unterscheiden sich")
+	}
+	for i, th := range themes {
+		if th.Key != missions.Themes[i] {
+			t.Errorf("%s statt %s", th.Key, missions.Themes[i])
+		}
+		e.advance(time.Hour) // Ratenlimit
+		res := e.post(url.Values{"thema": {th.Key}, "reveal": {e.now().In(berlin).Add(time.Hour).Format(inputTime)}}, nil)
+		loc := res.Header.Get("Location")
+		_, page, _ := e.device("").do("GET", strings.TrimSuffix(loc, "#neu"), nil)
+		if !strings.Contains(page, `data-theme="`+th.Key+`"`) || !strings.Contains(page, `data-scene="`+th.Key+`"`) || !strings.Contains(page, `content="`+th.Color+`"`) {
+			t.Errorf("%s: Gestaltung fehlt", th.Key)
+		}
+	}
+	for day, want := range map[string]string{"12-31": "silvester", "12-24": "weihnachten", "07-01": "party"} {
+		if at, _ := time.Parse("01-02", day); themeFor(at) != want {
+			t.Errorf("%s: %s", day, themeFor(at))
+		}
+	}
 }
 
 func TestETag(t *testing.T) {
@@ -527,15 +626,15 @@ func TestCreateValidation(t *testing.T) {
 		text string
 	}{
 		"zu zweit":     {ok, 303, ""},
-		"allein":       {with("name", "A"), 422, "2 bis 12 Personen"},
+		"ohne Namen":   {with("name"), 303, ""},
 		"doppelt":      {with("name", "Anna", "anna"), 422, "nur einmal"},
 		"ohne Zeit":    {with("reveal", ""), 422, "Tag und Uhrzeit"},
-		"zu spät":      {with("reveal", "2027-01-02T20:01"), 422, "höchstens 48 Stunden"},
-		"13 Personen":  {with("name", strings.Split("ABCDEFGHIJKLM", "")...), 422, "2 bis 12 Personen"},
+		"zu spät":      {with("reveal", "2027-01-07T20:01"), 422, "höchstens 7 Tage"},
+		"13 Personen":  {with("name", strings.Split("ABCDEFGHIJKLM", "")...), 422, "höchstens 12 Personen"},
 		"zu groß":      {with("name", strings.Repeat("x", 20000)), 400, "nicht vollständig"},
 		"12 Personen":  {with("name", strings.Split("ABCDEFGHIJKL", "")...), 303, ""},
-		"48 h genau":   {with("reveal", "2027-01-02T20:00"), 303, ""},
-		"nur Leerraum": {with("name", " ", " "), 422, "2 bis 12 Personen"},
+		"7 Tage genau": {with("reveal", "2027-01-07T20:00"), 303, ""},
+		"nur Leerraum": {with("name", " ", " "), 303, ""},
 	} {
 		res := e.post(c.form, nil)
 		b, _ := io.ReadAll(res.Body)
@@ -562,7 +661,7 @@ func TestShortListLimitsRound(t *testing.T) {
 func TestDefaultsOnForm(t *testing.T) {
 	e := newEnv(t)
 	_, page, _ := e.device("").do("GET", "/", nil)
-	if !strings.Contains(page, `value="2027-01-01T00:00"`) || !strings.Contains(page, `name="silvester" value="1" checked`) {
+	if !strings.Contains(page, `value="2027-01-01T00:00"`) || !strings.Contains(page, `value="silvester" data-color="#8a1f22" checked`) {
 		t.Error("Vorgaben am 31.12. fehlen")
 	}
 }
@@ -589,7 +688,20 @@ func TestRateLimit(t *testing.T) {
 		if res := e.post(form, http.Header{"X-Forwarded-For": {"203.0.113.8"}}); res.StatusCode != want {
 			t.Errorf("andere Adresse (Proxy %v): %d", proxy, res.StatusCode)
 		}
-		e.advance(time.Hour)
+		// Nach einer Stunde geht es weiter, aber höchstens 30 Spiele am Tag.
+		created := 10
+		for range 3 {
+			e.advance(time.Hour)
+			for range 10 {
+				if e.post(form, http.Header{"X-Forwarded-For": {"203.0.113.7"}}).StatusCode == 303 {
+					created++
+				}
+			}
+		}
+		if created != 30 {
+			t.Errorf("%d Spiele an einem Tag", created)
+		}
+		e.advance(24 * time.Hour)
 		e.srv.Cleanup()
 		if len(e.srv.limiter.seen) != 0 {
 			t.Error("Ratenlimit wird nicht aufgeräumt")
@@ -622,7 +734,7 @@ func TestHeadersAndCookie(t *testing.T) {
 	e := newEnv(t)
 	id := e.create(four...)
 	d := e.device(id)
-	for _, p := range []string{"/", "/g/" + id, "/g/x", "/api/g/" + id, "/static/app.css"} {
+	for _, p := range []string{"/", "/g/" + id, "/g/" + id + "/karte", "/g/x", "/api/g/" + id, "/static/app.css"} {
 		_, body, h := d.do("GET", p, nil)
 		if c := h.Get("Content-Security-Policy"); strings.Contains(c, "unsafe") || !strings.Contains(c, "frame-ancestors 'none'") {
 			t.Errorf("%s: CSP %q", p, c)
@@ -639,7 +751,7 @@ func TestHeadersAndCookie(t *testing.T) {
 	}
 	_, _, h := d.do("POST", "/api/g/"+id+"/claim", m{"player": 0})
 	c := h.Get("Set-Cookie")
-	for _, want := range []string{"HttpOnly", "Secure", "SameSite=Lax", "Max-Age=100800"} {
+	for _, want := range []string{"HttpOnly", "Secure", "SameSite=Lax", "Max-Age=1296000"} {
 		if !strings.Contains(c, want) {
 			t.Errorf("Cookie ohne %s: %s", want, c)
 		}
@@ -701,7 +813,7 @@ func TestFirstLoadIsSmall(t *testing.T) {
 	e := newEnv(t)
 	id := e.create(strings.Split("ABCDEFGHIJKL", "")...)
 	total := 0
-	for _, p := range []string{"/g/" + id, "/static/app.css", "/static/app.js", "/static/icon.svg",
+	for _, p := range []string{"/g/" + id, "/static/app.css", "/static/card.css", "/static/app.js", "/static/icon.svg",
 		"/static/fonts/lilita-one-latin-400-normal.woff2", "/static/fonts/figtree-latin-wght-normal.woff2",
 		"/static/fonts/lilita-one-latin-ext-400-normal.woff2", "/static/fonts/figtree-latin-ext-wght-normal.woff2"} {
 		_, body, _ := e.device(id).do("GET", p, nil)
@@ -717,5 +829,26 @@ func TestLabels(t *testing.T) {
 	at := time.Date(2027, 1, 1, 0, 0, 0, 0, berlin)
 	if clockLabel(at) != "0 Uhr" || clockLabel(at.Add(-90*time.Minute)) != "22:30 Uhr" || dayLabel(at) != "Freitag, 1. Januar" {
 		t.Error(clockLabel(at), clockLabel(at.Add(-90*time.Minute)), dayLabel(at))
+	}
+}
+
+// Der gezeichnete Pfad muss sich wieder zum Einladungslink lesen lassen.
+func TestQRCodeIsReadable(t *testing.T) {
+	const link, px = "https://mission.example.org/g/abcdefghijklmnopqrstuvwx", 6
+	path, size, err := qrPath(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewGray(image.Rect(0, 0, size*px, size*px))
+	draw.Draw(img, img.Bounds(), image.White, image.Point{}, draw.Src)
+	for _, part := range strings.Split(strings.TrimSuffix(path, "z"), "z") {
+		var x, y, w, back int
+		if _, err := fmt.Sscanf(part, "M%d %dh%dv1H%d", &x, &y, &w, &back); err != nil {
+			t.Fatal(part, err)
+		}
+		draw.Draw(img, image.Rect(x*px, y*px, (x+w)*px, (y+1)*px), image.Black, image.Point{}, draw.Src)
+	}
+	if got, err := go_qr.Decode(img); err != nil || got != link {
+		t.Errorf("%q %v", got, err)
 	}
 }
