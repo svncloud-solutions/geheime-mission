@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<!-- NUR Designvorlage: Farben, Formen, Texte, Abläufe. Die Spiellogik im Script (Missionen im Client) nicht übernehmen. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mission Silvester</title>
+<meta name="claude:search" content="Partyspiel mit geheimen Missionen für vier Leute am Silvesterabend. Jeder öffnet den Link auf dem eigenen Handy, gibt seinen Namen ein und bekommt einen Satz und eine Eigenart, die er etwa einmal pro Stunde unterbringt, ohne bis Mitternacht aufzufliegen. Danach ist das Handy auf diese Person festgelegt. Ab 0 Uhr öffnet die Auflösung mit Preisverleihung. Paprikarote Seite mit gezeichnetem Raclettegrill und Feuerwerk. Auch: Secret Missions, geheime Mission, Silvesterspiel.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lilita+One&display=swap">
+<style>
+:root{--red:#8f1a20;--deep:#6d1016;--coal:#211a1c;--iron:#3a3033;--cheese:#ffcb3d;--crust:#e59a1c;--cream:#fff3dc;--ink:#2a1214}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{color-scheme:dark;background:var(--red);color:var(--cream);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.big{font-family:"Lilita One",Figtree,system-ui,sans-serif;font-weight:400;line-height:1.08;margin:0}
+p{margin:0}
+button{font:700 17px/1.2 Figtree,system-ui,sans-serif;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+.go{display:block;width:100%;min-height:58px;padding:14px 20px;border-radius:16px;background:var(--cheese);color:var(--ink);box-shadow:0 5px 0 var(--crust)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--crust)}
+.go:disabled{background:var(--deep);color:var(--cream);box-shadow:none;cursor:default;transform:none}
+.alt{min-height:50px;padding:12px 16px;border-radius:14px;border:2px solid currentColor}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+<style>
+main{max-width:600px;margin:auto;padding:22px 0 0}
+header{padding:0 20px;text-align:center}
+h1{font-size:clamp(38px,11vw,52px)}
+#lead{margin-top:8px;min-height:3em;text-wrap:balance}
+#grill{position:relative;margin-top:4px;padding-bottom:22px}
+#top{display:block;width:100%;height:auto}
+#box{position:absolute;inset:27% 13% 0;background:var(--coal);border-radius:0 0 34px 34px;box-shadow:0 10px 0 var(--deep)}
+#box::before{content:"";position:absolute;inset:4% 47% 6%;border-radius:9px;background:repeating-linear-gradient(#ff6a3a 0 7px,#5a1c16 7px 16px)}
+#pans{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.pan{position:relative;display:block;width:100%;aspect-ratio:200/140}
+.pan svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.pan:nth-child(even) svg{transform:scaleX(-1)}
+.pan .melt{transform:scale(0);transform-origin:118px 72px;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+.pan.on .melt{transform:none}
+.pan .slip{opacity:0;transform:translateY(-26px);transition:.35s}
+.pan.dealt .slip{opacity:1;transform:none}
+.pan span{position:absolute;inset:0 0 0 20%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.pan:nth-child(even) span{inset:0 20% 0 0}
+.pan b{font:400 clamp(21px,6.2vw,31px)/1 "Lilita One",Figtree,sans-serif}
+.pan small{font:600 14px/1.15 Figtree,sans-serif}
+.pan.on{color:var(--ink)}
+.pan:active svg{filter:brightness(1.1)}
+#grill.draw .pan{animation:shake .16s linear infinite alternate}
+#grill.draw .pan:nth-child(even){animation-delay:-.08s}
+#grill.draw #box::before{filter:brightness(1.5)}
+@keyframes shake{from{transform:translate(-3px,2px) rotate(-1.6deg)}to{transform:translate(3px,-3px) rotate(1.6deg)}}
+#act{padding:22px 20px 30px;display:grid;gap:12px}
+#login,#mine{display:grid;gap:12px}
+#login label{font-weight:700}
+#name{width:100%;min-height:56px;padding:10px 16px;border-radius:16px;border:3px solid var(--cream);background:var(--cream);color:var(--ink);font:700 20px/1.2 Figtree,system-ui,sans-serif;color-scheme:light}
+#name:focus{outline:3px solid var(--cheese);outline-offset:2px}
+#err:empty{display:none}#err{font-weight:600}
+#reveal:disabled{border-color:transparent;background:var(--deep);cursor:default}
+</style>
+<header>
+  <h1>Mission Silvester</h1>
+  <p id="lead"></p>
+</header>
+<div id="grill">
+  <div id="box"></div>
+  <svg id="top" viewBox="0 0 400 118" aria-hidden="true">
+    <g fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#ffcb3d" transform="translate(122 22)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#fff3dc" transform="translate(203 17) scale(.75)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/><path stroke="#ff8a5c" transform="translate(284 23)" d="M0-7V-16M5-5L11-11M7 0H16M5 5L11 11M0 7V16M-5 5L-11 11M-7 0H-16M-5-5L-11-11"/></g>
+    <rect x="34" y="46" width="332" height="80" rx="20" fill="#211a1c"/>
+    <rect x="46" y="54" width="308" height="50" rx="14" fill="#4a3f42"/>
+    <g fill="#3a3033"><rect x="56" y="64" width="288" height="4" rx="2"/><rect x="56" y="77" width="288" height="4" rx="2"/><rect x="56" y="90" width="288" height="4" rx="2"/></g>
+    <ellipse cx="100" cy="84" rx="31" ry="17" fill="#2d2427"/><ellipse cx="98" cy="74" rx="31" ry="20" fill="#d9a04a"/><path d="M69 80a31 20 0 0 0 58 0c-14 9-44 9-58 0z" fill="#b57a2c"/><g fill="#8f5c1e"><circle cx="88" cy="68" r="2"/><circle cx="107" cy="72" r="2"/><circle cx="98" cy="62" r="1.6"/></g><path d="M80 64q9-8 22-7" stroke="#f3c98a" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M172 86c-15-2-17-26-1-29 5-8 16-6 18 1 13-3 20 12 11 20-3 12-19 15-28 8z" fill="#2d2427" transform="translate(3 6)"/><path d="M172 84c-15-2-17-26-1-29 5-8 16-6 18 1 13-3 20 12 11 20-3 12-19 15-28 8zM177 76c6 4 14 2 15-5 4-5 0-9-6-7-3-3-8-2-10 1-7 2-6 9 1 11z" fill="#e23b2e" fill-rule="evenodd"/><path d="M165 63q3-6 9-5" stroke="#ff9a8a" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+    <path d="M232 74c0-14 11-20 23-20s23 6 23 20c0 5-9 6-14 5l1 12c0 5-20 5-20 0l1-12c-5 1-14 0-14-5z" fill="#2d2427" transform="translate(3 5)"/><path d="M232 72c0-14 11-20 23-20s23 6 23 20c0 5-9 6-14 5l1 12c0 5-20 5-20 0l1-12c-5 1-14 0-14-5z" fill="#f3e2c4"/><path d="M239 71c2-9 9-11 16-11s14 2 16 11c-5 2-9 1-11 0l1 16h-12l1-16c-2 1-6 2-11 0z" fill="#d9bd92"/>
+    <ellipse cx="318" cy="86" rx="23" ry="9" fill="#2d2427"/><path d="M296 82c-3-9 3-15 11-15l22-2c9 0 14 6 12 13-2 6-8 7-14 7l-20 2c-5 0-10-1-11-5z" fill="#6f9a35"/><g fill="#4d7422"><circle cx="307" cy="78" r="2.4"/><circle cx="318" cy="74" r="2.4"/><circle cx="329" cy="78" r="2.4"/></g><path d="M303 71q10-4 22-3" stroke="#a9cc68" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  </svg>
+  <div id="pans"></div>
+</div>
+<div id="act">
+  <form id="login" autocomplete="off">
+    <label for="name">Dein Name</label>
+    <input id="name" type="text" maxlength="20" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <p id="err" role="alert"></p>
+    <button class="go" id="start">Weiter</button>
+  </form>
+  <div id="mine" hidden>
+    <button class="go" id="open">Nochmal nachschauen</button>
+    <button class="alt" id="reveal"></button>
+  </div>
+</div>
+</main>
+
+<section id="rules">
+<style>
+#rules{background:var(--cheese);color:var(--ink);padding:34px 20px 28px}
+#rules>div{max-width:560px;margin:auto}
+#rules h2{font-size:32px}
+#rules dl{margin:14px 0 0}
+#rules dt{font-weight:700;font-size:18px;margin-top:14px}
+#rules dd{margin:2px 0 0}
+#sync{margin-top:26px;font-size:14px}
+</style>
+<div>
+  <h2>So läuft’s</h2>
+  <dl>
+    <dt>Jeder hat zwei dumme Missionen</dt><dd>Einen Satz und eine Eigenart. Merken, Handy weg. Nur nachschauen, wenn du unsicher bist.</dd>
+    <dt>Etwa einmal pro Stunde</dt><dd>Beides über den ganzen Abend verteilt immer wieder einbauen.</dd>
+    <dt>Ziel: bis 0 Uhr nicht auffliegen</dt><dd>Die anderen versuchen herauszufinden, was deine Missionen sind. Auf Nachfrage tust du, als wäre alles ganz normal.</dd>
+    <dt>Verdacht? Laut sagen</dt><dd>Wer die Mission richtig errät, hat dich, und du musst es zugeben. Damit ist sie raus, die andere läuft weiter.</dd>
+    <dt>Nach Mitternacht auflösen</dt><dd>Der Rest wird geraten und aufgedeckt. Danach gibt es Preise, zum Beispiel für den besten Fail.</dd>
+  </dl>
+  <p id="sync">Falls du einmal rausfliegst, gib wieder deinen Namen ein. Deine Missionen bleiben gleich.</p>
+</div>
+</section>
+
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Mission" tabindex="-1" hidden></div>
+<style>
+#sheet{position:fixed;inset:0;z-index:5;overflow-y:auto;overscroll-behavior:contain;background:var(--coal);color:var(--cream);outline:0}
+#sheet.end{background:var(--cheese);color:var(--ink)}
+#sheet>div{max-width:560px;min-height:100%;margin:auto;padding:28px 20px 32px;display:flex;flex-direction:column;gap:16px}
+#sheet .mid{justify-content:center;text-align:center}
+#sheet h2{font-size:clamp(36px,10vw,48px)}
+.row{display:grid;gap:12px}
+.mission{border-top:2px solid var(--iron);padding-top:16px;display:grid;gap:8px}
+.mission i{font-style:normal;font-weight:700;color:var(--cheese)}
+.mission h3{font-size:25px;line-height:1.15}
+.note{border-top:2px solid var(--iron);padding-top:16px}
+.chip{display:block;min-height:44px;padding:8px 14px;font-size:16px;margin-top:8px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--cream)}
+.picks{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.prize{margin-top:22px}
+.place{display:grid;grid-template-columns:1fr auto;gap:2px 14px;border-top:3px solid var(--ink);padding-top:12px}
+.place h3{font-size:30px}
+.place ul{grid-column:1/-1;margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.place li b{display:block}
+#toast{position:fixed;z-index:9;left:16px;right:16px;bottom:18px;max-width:520px;margin:auto;background:var(--cream);color:var(--ink);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:12px;min-height:56px;font-weight:600;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+</style>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const NAMES=['Anna','Ben','Cem','Dana'];
+const KINDS=['Dein Satz','Deine Eigenart'];
+const AWARDS=['Bester Fail','Beste Tarnung','Dümmste Mission'];
+// Ausgeloste Missionen je Person, als Spoilerschutz Base64-kodiertes JSON: [[Kernaussage, Erklärung] x 2]
+const DEAL=["W1si4oCeQmVpc3BpZWxzYXR6IGVpbmVyIE1pc3Npb24u4oCcIiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3aWUgZGVyIFNhdHogZWluZ2VzZXR6dCB3aXJkLiJdLCBbIkJlaXNwaWVsIGVpbmVyIEVpZ2VuYXJ0IiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3YW5uIHVuZCB3aWUuIl1d", "W1si4oCeQmVpc3BpZWxzYXR6IGVpbmVyIE1pc3Npb24u4oCcIiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3aWUgZGVyIFNhdHogZWluZ2VzZXR6dCB3aXJkLiJdLCBbIkJlaXNwaWVsIGVpbmVyIEVpZ2VuYXJ0IiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3YW5uIHVuZCB3aWUuIl1d", "W1si4oCeQmVpc3BpZWxzYXR6IGVpbmVyIE1pc3Npb24u4oCcIiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3aWUgZGVyIFNhdHogZWluZ2VzZXR6dCB3aXJkLiJdLCBbIkJlaXNwaWVsIGVpbmVyIEVpZ2VuYXJ0IiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3YW5uIHVuZCB3aWUuIl1d", "W1si4oCeQmVpc3BpZWxzYXR6IGVpbmVyIE1pc3Npb24u4oCcIiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3aWUgZGVyIFNhdHogZWluZ2VzZXR6dCB3aXJkLiJdLCBbIkJlaXNwaWVsIGVpbmVyIEVpZ2VuYXJ0IiwgIkhpZXIgc3RlaHQgZWluIGt1cnplciBIaW53ZWlzLCB3YW5uIHVuZCB3aWUuIl1d"];
+const KEY='design-referenz';
+const END=+new Date(2027,0,1,0,0);
+const $=s=>document.querySelector(s);
+const tasks=i=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(DEAL[i]),c=>c.charCodeAt(0))));
+// Auflösung: aufgedeckt, aufgeflogen, Preise
+const E={r:[0,0,0,0],c:NAMES.map(()=>[0,0]),w:[-1,-1,-1]};
+let me=-1,view=null,toastT=0,idleT=0;
+try{const v=Number(localStorage.getItem(KEY)??-1);if(Number.isInteger(v)&&v>=0&&v<4)me=v}catch{}
+const open=()=>Date.now()>=END;
+function find(t){
+  t=t.trim().toLowerCase();
+  return NAMES.findIndex(n=>n.toLowerCase()===t);
+}
+
+const panArt=`<svg viewBox="0 0 200 140" aria-hidden="true"><rect x="-6" y="56" width="56" height="28" rx="12" fill="#c98a4b"/><rect x="-6" y="70" width="56" height="14" rx="7" fill="#9c6330"/><rect x="38" y="6" width="158" height="130" rx="22" fill="#171214"/><rect x="38" y="4" width="158" height="124" rx="22" fill="#5b4d51"/><rect x="48" y="14" width="138" height="104" rx="15" fill="#3a3033"/><g class="melt"><path d="M56 34c2-14 20-12 34-14 18-3 34 3 52 0 18-2 36 0 37 16 2 14-3 22 0 36 3 16 2 34-14 38-14 4-24-2-40 2-18 4-32-1-46 0-16 1-25-8-23-24 1-12 3-18 1-30-1-9-2-16-1-24z" fill="#e59a1c"/><path d="M60 34c3-11 18-9 31-11 17-2 33 3 50 1 16-2 33-1 34 13 1 13-4 21-1 34 3 14 1 29-12 33-13 3-23-3-38 1-17 4-31 0-44 0-14 1-22-7-20-20 2-12 3-17 1-29-1-8-2-14-1-22z" fill="#ffcb3d"/><g fill="#ffe28a"><circle cx="78" cy="38" r="6"/><circle cx="160" cy="92" r="7"/><circle cx="150" cy="34" r="4"/><circle cx="76" cy="96" r="4"/></g></g><g class="slip"><path d="M150 2l34 7-7 30-34-7z" fill="#fff3dc"/><path d="M157 12l19 4M155 19l19 4M153 26l12 2.500" stroke="#8f1a20" stroke-width="2.500" stroke-linecap="round"/></g></svg>`;
+$('#pans').innerHTML=NAMES.map((n,i)=>`<button class="pan" id="pan${i}">${panArt}<span><b>${n}</b><small></small></span></button>`).join('');
+
+function render(){
+  const inn=me>=0,typed=inn?me:find($('#name').value);
+  $('#lead').textContent=inn?`Hallo ${NAMES[me]}! Merk dir deine zwei Missionen und leg das Handy weg.`:'Gib deinen Namen ein und zieh deine zwei geheimen Missionen.';
+  NAMES.forEach((n,i)=>{
+    const b=$('#pan'+i);
+    b.classList.toggle('on',i===typed);b.classList.toggle('dealt',inn&&i===me);
+    b.querySelector('small').textContent=inn?(i===me?'antippen':'geheim'):'';
+  });
+  $('#login').hidden=inn;$('#mine').hidden=!inn;
+  clock();
+}
+function clock(){
+  const r=$('#reveal'),o=open();
+  r.disabled=!o;r.textContent=o?'Auflösung starten':'Auflösung ab Mitternacht';
+}
+
+function show(v){
+  view=v;const s=$('#sheet');
+  s.hidden=!v;$('#home').inert=$('#rules').inert=!!v;document.body.style.overflow=v?'hidden':'';
+  if(v){paint();s.scrollTop=0;s.focus({preventScroll:true})}
+  // Karte nach 60 Sekunden verdecken
+  clearTimeout(idleT);if(v?.k==='card')idleT=setTimeout(()=>show(null),60000);
+}
+function paint(){
+  const s=$('#sheet'),v=view;s.className=v.k==='end'?'end':'';
+  s.innerHTML={
+    ask:()=>`<div class="mid"><h2>Du bist ${NAMES[v.i]}?</h2><p>Danach gehört dieses Handy zu ${NAMES[v.i]} und zeigt nur noch diese Missionen. Wechseln geht nicht mehr.</p><div class="row"><button class="go" data-a="login">Ja, Verlosung starten</button><button class="alt" data-a="close">Zurück</button></div></div>`,
+    card:()=>`<div><h2>${NAMES[me]}</h2>${tasks(me).map(([q,d],m)=>`<div class="mission"><i>${KINDS[m]}</i><h3>${q}</h3><p>${d}</p></div>`).join('')}<p class="note">Beides etwa einmal pro Stunde, bis 0 Uhr. Lass dich nicht erwischen.</p><button class="go" data-a="close">Gemerkt, Handy weg</button></div>`,
+    end:()=>`<div><h2>Frohes neues Jahr!</h2><p>Dafür reicht ein Handy für alle. Bei jeder Person erst raten, dann aufdecken. Was vor Mitternacht aufgeflogen ist, tippt ihr an.</p>${NAMES.map((n,i)=>`<div class="place"><h3>${n}</h3>${E.r[i]?`<ul>${tasks(i).map(([q,d],m)=>`<li><b>${q}</b>${d}<button class="alt chip" data-a="bust" data-i="${i}" data-m="${m}" aria-pressed="${!!E.c[i][m]}">${E.c[i][m]?'Aufgeflogen':'Unentdeckt'}</button></li>`).join('')}</ul>`:`<button class="alt" data-a="flip" data-i="${i}">Aufdecken</button>`}</div>`).join('')}${E.r.includes(0)?'':`<h2 class="prize">Preisverleihung</h2><p>Auf drei zeigen alle auf eine Person. Wer die meisten Finger abbekommt, gewinnt.</p>${AWARDS.map((a,k)=>`<div class="place"><h3>${a}</h3><div class="picks">${NAMES.map((n,i)=>`<button class="alt chip" data-a="award" data-k="${k}" data-i="${i}" aria-pressed="${E.w[k]===i}">${n}</button>`).join('')}</div></div>`).join('')}`}<button class="alt" data-a="close">Schließen</button></div>`
+  }[v.k]();
+}
+function toast(text){
+  const t=$('#toast');t.textContent=text;t.hidden=false;
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3500);
+}
+
+$('#pans').onclick=e=>{
+  const b=e.target.closest('.pan');if(!b||$('#grill').classList.contains('draw'))return;
+  const i=+b.id.slice(3);
+  if(me<0){$('#name').value=NAMES[i];$('#err').textContent='';return render()}
+  if(i===me)return show({k:'card'});
+  toast(`Finger weg, das gehört ${NAMES[i]}.`);
+};
+$('#name').oninput=()=>{$('#err').textContent='';render()};
+$('#login').onsubmit=e=>{
+  e.preventDefault();
+  const i=find($('#name').value);
+  if(i<0){$('#err').textContent=$('#name').value.trim()?'Der Name steht nicht auf der Liste. Schreib ihn so wie auf den Pfännchen.':'Bitte erst deinen Namen eingeben.';return $('#name').focus()}
+  $('#name').blur();show({k:'ask',i});
+};
+$('#open').onclick=()=>show({k:'card'});
+$('#reveal').onclick=()=>{if(open())show({k:'end'})};
+$('#sheet').onclick=e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const i=+b.dataset.i,m=+b.dataset.m,k=+b.dataset.k;
+  ({
+    close:()=>show(null),
+    login:()=>{
+      const i=view.i,g=$('#grill');show(null);if(me>=0)return;
+      g.classList.add('draw');$('#start').disabled=true;$('#start').textContent='Wird verlost …';g.scrollIntoView({block:'center'});
+      setTimeout(()=>{g.classList.remove('draw');me=i;try{localStorage.setItem(KEY,me)}catch{}render();show({k:'card'})},matchMedia('(prefers-reduced-motion:reduce)').matches?200:1600);
+    },
+    flip:()=>{E.r[i]=1;paint()},
+    bust:()=>{E.c[i][m]=E.c[i][m]?0:1;paint();$(`#sheet [data-a=bust][data-i="${i}"][data-m="${m}"]`).focus({preventScroll:true})},
+    award:()=>{E.w[k]=E.w[k]===i?-1:i;paint();$(`#sheet [data-a=award][data-k="${k}"][data-i="${i}"]`).focus({preventScroll:true})}
+  })[b.dataset.a]?.();
+};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&view)show(null)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&view?.k==='card')show(null);else clock()});
+setInterval(clock,15000);
+render();
+const hot=self.claude?.hot;
+hot?.snapshot?.(()=>({name:$('#name').value}));
+hot?.ready?.(d=>{if(d?.name&&me<0&&!$('#name').value){$('#name').value=String(d.name);render()}});
+}
+</script>
+</body>
+</html>
