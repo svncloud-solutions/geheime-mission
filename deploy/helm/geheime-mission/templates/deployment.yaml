@@ -1,0 +1,117 @@
+{{- $missions := include "gm.missions" . }}
+{{- $configMap := .Values.missions.existingConfigMap }}
+{{- if $missions }}{{ $configMap = printf "%s-missionen" (include "gm.fullname" .) }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gm.fullname" . }}
+  labels: {{- include "gm.labels" . | nindent 4 }}
+spec:
+  # Fest 1 und Recreate: Die Spiele liegen im Speicher dieses einen Prozesses.
+  # Zwei Pods, auch nur kurz beim Update, hätten unterschiedliche Spielstände.
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: {{- include "gm.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "gm.labels" . | nindent 8 }}
+      {{- if or $missions .Values.podAnnotations }}
+      annotations:
+        {{- if $missions }}
+        checksum/missionen: {{ $missions | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "gm.fullname" . }}
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: {{ include "gm.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: PUBLIC_URL
+              value: {{ required "\n\npublicURL fehlt. Beispiel: --set publicURL=https://mission.example.org\n" .Values.publicURL | quote }}
+            - name: TRUST_PROXY
+              value: {{ .Values.trustProxy | quote }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel | quote }}
+            {{- with .Values.goMemLimit }}
+            - name: GOMEMLIMIT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if $configMap }}
+            - name: MISSIONS_FILE
+              value: /etc/geheime-mission/missionen.json
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 1
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            {{- if $configMap }}
+            - name: missionen
+              mountPath: /etc/geheime-mission
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (include "gm.fullname" .) }}
+          {{- else }}
+          emptyDir:
+            sizeLimit: 100Mi
+          {{- end }}
+        {{- if $configMap }}
+        - name: missionen
+          configMap:
+            name: {{ $configMap }}
+            items:
+              - key: missionen.json
+                path: missionen.json
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

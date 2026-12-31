@@ -1,0 +1,140 @@
+# Szenen auf 160 × 64 Pixeln. Auf dem kleinsten Handy sind nur die mittleren 106 zu sehen.
+# Figur x y [Bewegung]. „boden“ füllt die ganze Breite.
+
+party
+boden 0 56
+wimpel 24 0
+wimpel 56 0
+wimpel 88 0
+wimpel 120 0
+wimpel -8 0
+wimpel 152 0
+stufe 34 40
+stufe 42 40
+stufe 110 40
+stufe 118 40
+block 36 21
+ballon 114 26
+ballonblau 52 42
+ballon 100 43
+ballonblau 14 34
+ballon 142 36
+muenze 60 24 hoch
+muenze 92 24 hoch
+agent 72 31 held
+
+silvester
+boden 0 56
+funken 34 4 blitz
+funkenrot 104 2 blitz2
+funkenblau 70 6 blitz2
+funkenblau 10 16 blitz
+funken 142 14 blitz2
+stern 26 24
+stern 60 18
+stern 92 12
+stern 130 28
+stern 52 4
+uhr 38 40
+flasche 104 39
+glas 114 47
+glas 28 47
+stufe 134 48
+stufe 6 48
+agent 72 31 held
+
+weihnachten
+boden 0 56
+flocke 30 8 blitz
+flocke 58 18 blitz2
+flocke 98 6 blitz
+flocke 122 20 blitz2
+flocke 12 22 blitz2
+flocke 146 10 blitz
+flocke 84 14 blitz2
+stern 44 4
+stern 110 14
+stern 70 8
+tanne 34 38
+tanne 104 38
+tanne 4 38
+tanne 138 38
+geschenk 58 47
+geschenk 94 47
+agent 72 31 held
+
+ostern
+boden 0 56
+sonne 32 5
+wolke 96 8
+wolke 2 18
+wolke 138 24
+ei 38 46
+eiblau 52 46
+eigelb 100 46
+ei 114 46
+eigelb 16 46
+eiblau 136 46
+gras 29 53
+gras 62 53
+gras 91 53
+gras 124 53
+muenze 60 24 hoch
+muenze 92 24 hoch
+hase 72 34 held
+
+fruehling
+boden 0 56
+sonne 116 5
+wolke 34 8
+wolke 82 14
+wolke 4 22
+tulpe 32 45
+margerite 42 44
+tulpegelb 53 45
+tulpe 103 45
+margerite 113 44
+tulpegelb 124 45
+margerite 12 44
+tulpe 142 45
+gras 62 53
+gras 92 53
+gras 22 53
+gras 132 53
+agent 72 31 held
+
+sommer
+boden 0 56
+sonne 50 5
+wolke 92 6
+wolke 6 12
+palme 27 35
+schirm 100 41
+eis 118 43
+palme 136 35
+eis 14 43
+muenze 60 26 hoch
+agent 72 31 held
+
+festival
+boden 0 56
+traverse 0 0
+traverse 16 0
+traverse 32 0
+traverse 48 0
+traverse 64 0
+traverse 80 0
+traverse 96 0
+traverse 112 0
+traverse 128 0
+traverse 144 0
+box 36 39
+box 36 22
+box 112 39
+box 112 22
+box 14 39
+box 134 39
+note 54 24 hoch
+note 98 20 hoch
+note 60 12 hoch
+agent 72 31 held

@@ -1,0 +1,84 @@
+# Adresse, unter der die Handys das Spiel öffnen. Pflicht, ohne Pfad am Ende.
+# Beispiel: https://mission.example.org
+publicURL: ""
+
+# Eigene Missionen, am einfachsten in einer eigenen Datei: helm install … -f missionen.yaml
+# Bleibt alles leer, läuft die App mit ihrer kurzen Beispielliste.
+# Aufbau und Tipps: README, Abschnitt „Eigene Missionen“.
+missions:
+  saetze: []
+  # - text: „Das erinnert mich an Kassel.“
+  #   hinweis: Bei jeder Gelegenheit. Nie erklären, warum.
+  reaktionen: []
+  aufgaben: []
+  # Statt der Listen oben: vorhandene ConfigMap mit dem Schlüssel missionen.json
+  existingConfigMap: ""
+
+# true, wenn ein Gateway oder Ingress davor steht, das X-Forwarded-For setzt.
+# Sonst teilen sich alle Gäste ein gemeinsames Ratenlimit für neue Spiele.
+trustProxy: false
+
+# debug, info, warn oder error
+logLevel: info
+
+# Die Anzahl der Replicas ist absichtlich kein Wert: Die App hält alle Spiele im
+# Speicher eines einzigen Prozesses. Ein zweiter Pod hätte andere Spielstände.
+
+image:
+  repository: ghcr.io/svncloud-solutions/geheime-mission
+  tag: ""     # leer: appVersion des Charts
+  digest: ""  # sha256:…, hat Vorrang vor dem Tag
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Ohne Volume liegen die Spiele in einem emptyDir. Das übersteht einen Neustart des
+# Containers, aber keinen neuen Pod. Ein Spiel gilt eine Woche, deshalb im Alltag einschalten.
+persistence:
+  enabled: false
+  size: 100Mi
+  storageClass: ""   # leer: Standardklasse des Clusters
+  existingClaim: ""
+
+# Zugang über die Gateway API
+httpRoute:
+  enabled: false
+  parentRefs: []
+  # - name: mein-gateway
+  #   namespace: gateway-system
+  hostnames: []
+  # - mission.example.org
+  annotations: {}
+
+# Zugang über einen Ingress-Controller
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  # - mission.example.org
+  tls: []
+  # - secretName: mission-tls
+  #   hosts: [mission.example.org]
+
+service:
+  port: 80
+
+# Sperrt jeden ausgehenden Verkehr. Die App braucht keinen.
+networkPolicy:
+  enabled: false
+  # Wer hinein darf, als Liste von NetworkPolicyPeer. Leer: alle.
+  from: []
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+# Etwas unter dem Speicherlimit, damit Go vorher aufräumt
+goMemLimit: 52MiB
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

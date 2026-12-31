@@ -26,6 +26,7 @@ test('vier Handys spielen eine Runde komplett durch', async ({ server, phone }) 
   }
   expect(new Set(missions.flat()).size).toBe(8);
 
+  await expect(phones[0].locator('#stage')).not.toHaveClass(/draw/); // während der Verlosung gesperrt
   await player(phones[0], 'Dana').tap();
   await expect(phones[0].locator('#toast')).toHaveText('Finger weg, das gehört Dana.');
   await expect(phones[0].locator('.if-running .alt')).toBeDisabled();

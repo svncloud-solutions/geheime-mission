@@ -1,0 +1,11 @@
+publicURL: https://mission.example.org
+trustProxy: true
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+ingress:
+  enabled: true
+  className: example
+  hosts: [mission.example.org]
+  tls:
+    - secretName: mission-tls
+      hosts: [mission.example.org]

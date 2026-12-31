@@ -46,9 +46,14 @@ func New(c Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	scenes, err := loadScenes()
+	if err != nil {
+		return nil, err
+	}
 	t, err := template.New("").Funcs(template.FuncMap{
 		"asset":  a.url,
 		"color":  themeColor,
+		"scene":  func(theme string) template.HTML { return scenes[theme] },
 		"public": func(p string) string { return c.PublicURL.String() + p },
 	}).ParseFS(templateFS, "templates/*.html")
 	if err != nil {

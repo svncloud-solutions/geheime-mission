@@ -1,0 +1,60 @@
+# Vorlage für eine eigene Missionsliste.
+#
+# 1. Kopieren:      cp deploy/examples/missionen.yaml missionen.yaml
+# 2. Anpassen, die Einträge hier sind nur Beispiele.
+# 3. Einspielen:    helm upgrade --install … -f values.yaml -f missionen.yaml
+#
+# Jede Person bekommt einen Satz und dazu eine Reaktion oder eine Aufgabe.
+# Für 12 Personen braucht es mindestens 12 Sätze und zusammen 12 Reaktionen und Aufgaben
+# ohne „nur“. Mehr ist besser, sonst kennt ihr beim zweiten Mal schon alles.
+#
+#   text      Das, was die Person sagt oder tut. Steht groß auf der Karte.
+#   hinweis   Wann und wie. Freiwillig.
+#   nur       Nur in passenden Runden: essen, party, silvester, weihnachten, ostern,
+#             fruehling, sommer, festival. Freiwillig.
+#
+# {jahr} und {naechstes_jahr} ersetzt die App durch die Jahreszahl.
+missions:
+  # Etwas, das man wörtlich sagt.
+  saetze:
+    - text: '„Das hätte ich jetzt anders gemacht.“'
+      hinweis: 'Über etwas völlig Belangloses, zum Beispiel wie jemand ein Glas hinstellt.'
+
+    - text: '„Dafür bin ich eigentlich ausgebildet.“'
+      hinweis: 'Bei einer ganz alltäglichen Tätigkeit. Auf Nachfrage das Thema wechseln.'
+
+    - text: '„Früher war hier mehr Licht.“'
+      hinweis: 'In einem beliebigen Raum. Kurz zur Decke schauen.'
+
+    - text: '„Das erinnert mich an Kassel.“'
+      hinweis: 'Bei jeder Gelegenheit. Nie erklären, warum.'
+
+    - text: '„Das sollte mal jemand aufschreiben.“'
+      hinweis: 'Nach einem völlig normalen Satz von jemand anderem.'
+
+    - text: '„Das schmeckt nach Dienstag.“'
+      hinweis: 'Nach dem ersten Bissen, sehr überzeugt.'
+      nur: [essen]
+
+    - text: '„{naechstes_jahr} mache ich das nur noch mit Handschuhen.“'
+      hinweis: 'Bei irgendeiner harmlosen Handbewegung.'
+      nur: [silvester]
+
+  # Etwas, das man tut, sobald ein bestimmter Auslöser kommt.
+  reaktionen:
+    - text: 'Anerkennend pfeifen'
+      hinweis: 'Wenn jemand aufsteht. Leise, und nur einmal.'
+
+    - text: '„Das merke ich mir.“'
+      hinweis: 'Wenn dir jemand widerspricht. Freundlich lächeln.'
+
+    - text: 'Kurz die Augen schließen'
+      hinweis: 'Wenn jemand das Wort „morgen“ sagt.'
+
+  # Etwas, das man von sich aus tut.
+  aufgaben:
+    - text: 'Etwas gerade rücken'
+      hinweis: 'Einen Gegenstand ausrichten, der schon gerade steht, und zufrieden nicken.'
+
+    - text: 'Einen Stuhl loben'
+      hinweis: 'Im Vorbeigehen: „Guter Stuhl.“ Mehr nicht.'
